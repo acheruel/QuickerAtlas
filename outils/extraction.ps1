@@ -47,8 +47,10 @@ $codeTests = Lancer $py @('-m', 'pytest', '-q')
 Ecrire "python -m pytest : code $codeTests"
 if ($codeTests -ne 0) { Ecrire 'ERREUR : tests en échec : rien n est publié'; exit 5 }
 
-# 3. Commit des seules données générées, puis push
-git add -- data/*.js data/sismique 2>$null
+# 3. Commit des seules données générées (data/, etl/donnees/), puis push
+# v0.7.9 : etl/donnees aussi (grilles versionnées que l'ETL régénère, datées) : laissées non validées, elles
+# bloquaient l'extraction suivante (« modifications locales non validées », 2026-11-30)
+git add -- data/*.js data/sismique etl/donnees 2>$null
 if (-not (git diff --cached --name-only)) { Ecrire 'Aucune donnée modifiée : rien à publier'; exit 0 }
 $message = "Données : extraction du $jour"
 if ($codeEtl -ne 0) { $message += ' (sources ou couches en échec, anciennes données gardées)' }

@@ -471,7 +471,7 @@
       S.built = true;
       body.innerHTML =
         '<div class="ev-grid"><div class="ev-mapw"><div class="ev-map" data-ev="map"></div><div class="ev-busy" data-ev="busy" hidden><span class="ld-spin"></span><span></span></div>' +
-        '<p class="ev-meta">Cercle pointillé : rayon choisi ; carré marine : l’ouvrage ; lettre dans un rond : un objet (rond pointillé : point sans contour publié). Zone pointillée sans motif : occurrence précise à 1,5 km près (incertitude, pas une position). Grands polygones en remplissage léger. Cliquer un objet : ses attributs.</p></div>' +
+        '<p class="ev-meta">Cercle pointillé : rayon choisi ; carré marine : ' + (o.pt ? 'le point choisi' : 'l’ouvrage') + ' ; lettre dans un rond : un objet (rond pointillé : point sans contour publié). Zone pointillée sans motif : occurrence précise à 1,5 km près (incertitude, pas une position). Grands polygones en remplissage léger. Cliquer un objet : ses attributs.</p></div>' +
         '<div class="ev-right"><div class="ev-bar"><b>Rayon</b><span class="ev-seg" role="group" aria-label="Rayon de recherche">' +
         RAYONS.map(function(r){ return '<button type="button" data-r="' + r + '" aria-pressed="false">' + rTxt(r) + '</button>'; }).join('') + '</span></div>' +
         '<div class="ev-chips" data-ev="chips"></div><div data-ev="ban"></div>' +
@@ -548,7 +548,7 @@
       });
       S.circle = L.circle([o.lat, o.lon], { radius: S.R, color: '#102d41', weight: 1.8, dashArray: '6 6', fill: false, interactive: false }).addTo(m);
       L.marker([o.lat, o.lon], { icon: L.divIcon({ className: '', html: '<div class="ev-mk"></div>', iconSize: [20, 20], iconAnchor: [10, 10] }), zIndexOffset: 1000, keyboard: false })
-        .bindTooltip('Ouvrage N° ' + esc(o.num) + (o.route ? ' · ' + esc(o.route) : '')).addTo(m);
+        .bindTooltip(o.pt ? 'Point choisi' : 'Ouvrage N° ' + esc(o.num) + (o.route ? ' · ' + esc(o.route) : '')).addTo(m);   // v0.7.9 : point quelconque
       setTimeout(function(){ if (ctx.alive() && cur.map === m) m.invalidateSize(); }, 80);
       ctx.onClose(function(){ if (cur.map === m) { m.remove(); cur.map = null; } });
     }

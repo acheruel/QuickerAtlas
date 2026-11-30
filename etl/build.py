@@ -180,6 +180,33 @@ def _hauteurs_mesurees(conn) -> dict[str, str]:
     return {n: " · ".join(e["dirs"]) + (f" (mesuré {e['date']})" if e["date"] else "") for n, e in par_num.items()}
 
 
+def _int(v) -> int | None:
+    try:
+        return int(float(str(v).strip()))
+    except (TypeError, ValueError):
+        return None
+
+
+def _wfs_localisation(conn) -> dict:
+    """v0.7.9 : RTSS et chaînage, centre de services et indicateurs de structure déficiente du WFS « Structure »
+    (la couche des structures de la carte IGO du MTMD), connus de toutes les structures du MTMD, fiche OData ou non.
+    → {"cols": [...], "cs": [noms des centres de services], "data": {n°: [rtss, ch_debut_m, ch_fin_m, cs, def_etat,
+    def_fonct]}} (cs = index dans « cs » ; déficience : 1 oui, 0 non ; queue de None retirée)."""
+    cs: dict[str, int] = {}
+    data = {}
+    for r in conn.execute("SELECT num_dossr, num_rts, centre_services, deficient_etat, deficient_fonct, raw_json"
+                          " FROM wfs_structure"):
+        raw = json.loads(r["raw_json"] or "{}")
+        row = [r["num_rts"], _int(raw.get("val_chang_")), _int(raw.get("val_chan00")),
+               cs.setdefault(r["centre_services"], len(cs)) if r["centre_services"] else None,
+               r["deficient_etat"], r["deficient_fonct"]]
+        while row and row[-1] is None:
+            row.pop()
+        if row:
+            data[r["num_dossr"]] = row
+    return {"cols": ["rtss", "chDebut", "chFin", "cs", "defEtat", "defFonct"], "cs": list(cs), "data": data}
+
+
 def export_details(conn, path=DETAILS_PATH) -> dict:
     hauteurs = _hauteurs_mesurees(conn)
     limites = {r["num_dossr"]: dict(r) for r in conn.execute("SELECT * FROM limite_poids")}
@@ -203,6 +230,7 @@ def export_details(conn, path=DETAILS_PATH) -> dict:
         "photoUrl": PHOTO_URL,
         "fields": [{"key": short, "label": l, "section": s, "unit": u} for _, short, l, s, u in DETAIL_FIELDS],
         "data": data,
+        "wfs": _wfs_localisation(conn),
     }
     body = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
     path.write_text(f"window.STRUCTURE_DETAILS={body};\n", encoding="utf-8")

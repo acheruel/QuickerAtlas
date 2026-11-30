@@ -113,6 +113,7 @@
   }
   function setStructure(o, fly){
     S.o = o; S.status = null;
+    S.strip = !o.pt;               // v0.7.9 : point quelconque de la carte (site neuf) : rien à retirer du relief par défaut
     showRect(squareAround(o.lat, o.lon, S.side0), true);
     if (fly) S.map.fitBounds(rectBounds(S.rect), { padding: [60, 60], animate: false });
     render(); drawDots();
@@ -151,10 +152,12 @@
   }
   function selectHtml(){
     var o = S.o;
-    return '<div class="x3d-f"><label for="x3d-num">Structure du MTMD</label><div class="x3d-row"><input id="x3d-num" type="text" autocomplete="off" placeholder="n°, ex. 13891" value="' + esc(o ? o.num : '') + '"><button type="button" data-act="go">Aller</button></div>' +
+    return '<div class="x3d-f"><label for="x3d-num">Structure du MTMD</label><div class="x3d-row"><input id="x3d-num" type="text" autocomplete="off" placeholder="n°, ex. 13891" value="' + esc(o && !o.pt ? o.num : '') + '"><button type="button" data-act="go">Aller</button></div>' +
       '<small class="x3d-note">Ou cliquez un ouvrage (rond blanc) sur la carte, dès qu’on est assez près.</small></div>' +
-      (o ? '<p class="x3d-struct"><b>N° ' + esc(o.num) + '</b> · ' + esc(structName(o)) + (o.obstacle ? ' <small>au-dessus de ' + esc(o.obstacle) + '</small>' : '') + '</p>' : '') +
-      '<div class="x3d-f"><span class="x3d-lbl">Taille du bloc, centré ' + (o ? 'sur l’ouvrage' : 'sur la carte') + '</span><div class="x3d-seg">' +
+      // v0.7.9 : point quelconque choisi sur la carte de l'atlas (o.pt) : pas un ouvrage
+      (o && o.pt ? '<p class="x3d-struct"><b>Point choisi</b> · ' + esc(o.lat.toFixed(6) + ', ' + o.lon.toFixed(6)) + '</p>' : '') +
+      (o && !o.pt ? '<p class="x3d-struct"><b>N° ' + esc(o.num) + '</b> · ' + esc(structName(o)) + (o.obstacle ? ' <small>au-dessus de ' + esc(o.obstacle) + '</small>' : '') + '</p>' : '') +
+      '<div class="x3d-f"><span class="x3d-lbl">Taille du bloc, centré ' + (o ? (o.pt ? 'sur le point' : 'sur l’ouvrage') : 'sur la carte') + '</span><div class="x3d-seg">' +
       [300, 600, 1000, 1500].map(function(s){ var on = S.blk && Math.abs(S.blk.wM - s) < 2 && Math.abs(S.blk.hM - s) < 2; return '<button type="button" data-act="sq" data-s="' + s + '" aria-pressed="' + on + '">' + (s >= 1000 ? QA.nf1.format(s / 1000) + ' km' : s + ' m') + '</button>'; }).join('') + '</div>' +
       '<button type="button" class="x3d-link" data-act="draw" aria-pressed="' + S.drawing + '">' + (S.drawing ? 'Glissez sur la carte… (Échap pour annuler)' : 'ou dessiner un rectangle sur la carte') + '</button></div>' +
       '<div class="x3d-f"><label for="x3d-rot">Rotation du bloc (degrés, sens horaire)</label><div class="x3d-row"><input id="x3d-rot" type="number" min="-180" max="180" step="1" value="' + Math.round(S.rect ? S.rect.rot : S.rot0) + '" data-act="rot" style="width:84px;flex:none">' +
@@ -1089,12 +1092,12 @@
     return C.buildPacket({
       frame: { lat: d.F.lat, lon: d.F.lon }, rotation: d.F.rot || 0, grid: d.grid, mnt: g.mnt, mns: g.mns, image: set.image, images: set.images,
       zones: S.zones.map(function(z){ return { type: z.type, source: z.source, polygon: z.polygon, line: z.line, width: z.width, level: z.level }; }),
-      bridge: S.axis ? { axis: S.axis, structure: S.o ? { id: String(S.o.num), name: structName(S.o) } : null } : null,
+      bridge: S.axis ? { axis: S.axis, structure: S.o && !S.o.pt ? { id: String(S.o.num), name: structName(S.o) } : null } : null,
       buildings: bld, attribution: attr
     });
   }
   function deckWidth(){ var w = S.o && parseFloat(S.o.larg); return isFinite(w) && w >= 2 ? Math.min(60, w) : 12; }
-  function fileName(){ return 'bloc-' + (S.o ? String(S.o.num).replace(/[^\w-]/g, '') : 'carte') + '-' + new Date().toISOString().slice(0, 10) + '.bs3dterrain'; }
+  function fileName(){ return 'bloc-' + (S.o && !S.o.pt ? String(S.o.num).replace(/[^\w-]/g, '') : S.o ? 'point' : 'carte') + '-' + new Date().toISOString().slice(0, 10) + '.bs3dterrain'; }
   function download(){
     if (imgBusy()) return;
     prep(downloadNow);

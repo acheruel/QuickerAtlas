@@ -28,13 +28,17 @@ plus rapide à explorer.
   hors inventaire (étoiles dorées sur la carte, hors filtres et statistiques).
 - **Ajouter des couches** : réseau routier et ferroviaire, cours d’eau, sondages géotechniques, aléa sismique et
   classes de site, zones de dégel du MTMD, **débits de circulation** (DJMA de tout le réseau, comme la carte du MTMD), repères
-  kilométriques, **caméras de circulation de Québec 511** (vidéo en direct au survol), autres
+  kilométriques, **ponceaux et drainage** du MTMD (≈ 63 400 petits ponceaux de 30 cm à 3 m), **caméras de circulation de Québec 511** (vidéo en direct au survol), autres
   ponts hors MTMD (forestiers, municipaux…), ouvrages des villes de Montréal et Sherbrooke. Le bouton **Masquer**, sous « Couches », cache tous les points pour lire une couche seule.
 - **Outils d’ingénierie** (dans la fiche) : profil LiDAR (hauteur sous l’ouvrage, pentes), cours d’eau et débits au
   pont, **environnement** (aires protégées, habitats fauniques et floristiques, espèces en situation précaire, milieux
   humides, zones inondables et espèces envahissantes à 1, 2 ou 5 km), aléa sismique du code national du bâtiment.
   **Climat futur** : températures et précipitations passées et futures à l’ouvrage (scénarios CMIP6 d’ECCC, référence
   1971-2000 ou 2021-2050).
+- **N’importe où sur la carte** : un clic sur un endroit vide ouvre les mêmes outils à ce point (environnement, aléa
+  sismique, climat, cours d’eau, export 3D, sondages, Google Maps). **Clic droit** : coordonnées copiées en un clic,
+  **mesure de distances (m) et de superficies (m²)** comme dans Google Maps (plusieurs mesures, points déplaçables,
+  suppression une à une).
 - **Export vers BridgeSketch 3D** (v0.7.2, refait en v0.7.4, dans le menu **Exporter** depuis la v0.7.5 ; orthophotos ouvertes du Québec depuis la v0.7.6) : dernier choix
   du menu « Exporter ». La vue a sa propre carte satellite. On choisit un ouvrage (n°, ou clic sur la carte) et un bloc
   de 1,5 km au plus, droit ou **incliné** (poignée ronde) ; en 5 à 10 secondes, QuickerAtlas extrait le relief LiDAR 1 m

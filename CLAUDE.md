@@ -22,10 +22,14 @@ la redécouvrir à chaque fois.
 - Le volet est étroit (~617 px) et parfois masqué : pour une capture fiable, Chrome sans interface
   (`chrome --headless=new --window-size=1600,900 --virtual-time-budget=20000 --screenshot=…`) ou petit script Node
   CDP (port 9333, WebSocket natif de Node 24).
-- Préparer l'état sans cliquer : `localStorage['pq-couches-v060'] = 'eau,rtss,degel'` (couches), `#s=<num>`
+- Préparer l'état sans cliquer : `localStorage['pq-couches-v060'] = 'eau,rtss,degel'` (couches ; clé réparée en v0.7.9,
+  elle était ignorée depuis la v0.7.0), `#s=<num>`
   (structure ouverte), `#w=Q…` (pont remarquable), `#c=<mode>` (mode de couleur).
 - Volet masqué : `requestAnimationFrame` y est suspendu (zoom à la molette non testable) ; passer par Chrome sans
   interface, sauf pour la vidéo des caméras de Québec 511 (Cloudflare bloque Chrome sans interface).
+- Carte Leaflet non exposée : en CDP, `Page.addScriptToEvaluateOnNewDocument` avec un piège sur `window.L` qui ajoute
+  `L.Map.addInitHook(function(){ window.__map = window.__map || this; })` ; ensuite `__map.setView(…)` et de vrais clics
+  (`Input.dispatchMouseEvent`) pour le clic n'importe où, le clic droit et les mesures (v0.7.9).
 - Toujours finir par : console sans erreur, largeurs 1440 / 800 / 375 px.
 
 ## Façon de travailler

@@ -22,7 +22,7 @@ bridges, culverts, retaining walls and tunnels. The interface is in French, like
   stars on the map, kept out of filters and statistics).
 - **Add layers**: road and rail networks, rivers, geotechnical boreholes, seismic hazard and site classes, MTMD
   spring-thaw zones, **traffic volumes** (AADT on the whole network, like the MTMD map), kilometre markers,
-  **Québec 511 traffic cameras** (live video on hover), other bridges outside the MTMD inventory
+  **MTMD culverts and drainage pipes** (≈ 63,400 small culverts, 30 cm to 3 m), **Québec 511 traffic cameras** (live video on hover), other bridges outside the MTMD inventory
   (forest, municipal…), and the Montréal and Sherbrooke city inventories. The **Masquer** button under "Couches" hides every structure point to read a layer on its own.
 - **Run engineering tools** from a structure sheet. The LiDAR profile computes the clearance under the deck and the
   road grades from 1 m elevation models, computed live in your browser (inset above). The river tool shows flows at
@@ -30,6 +30,9 @@ bridges, culverts, retaining walls and tunnels. The interface is in French, like
   flood zones and invasive species within 1, 2 or 5 km. The seismic tool shows the National Building Code hazard.
   The **future climate** tool shows temperature and precipitation changes at the structure (ECCC CMIP6 scenarios,
   reference 1971-2000 or 2021-2050).
+- **Anywhere on the map**: click an empty spot to run the same tools there (environment, seismic hazard, climate,
+  rivers, 3D export, boreholes, Google Maps). **Right-click**: copy the coordinates in one click, and **measure
+  distances (m) and areas (m²)** like in Google Maps (several measures, draggable points, delete one by one).
 - **Export to BridgeSketch 3D** (v0.7.2, redone in v0.7.4, in the **Exporter** menu since v0.7.5; open Québec orthophotos since v0.7.6): the last entry of
   the "Exporter" menu. The view has its own satellite map. Pick a structure (number, or click it on the map) and a
   block of up to 1.5 km, straight or **turned** (round handle); in 5 to 10 seconds QuickerAtlas extracts the 1 m LiDAR

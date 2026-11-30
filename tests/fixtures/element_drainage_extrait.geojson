@@ -1,0 +1,345 @@
+{
+"type": "FeatureCollection",
+"name": "iit_v_drang_condu_permn_ligne",
+"features": [
+{
+"type": "Feature",
+"id": 1,
+"properties": {
+"ide_drang_": 589,
+"ind_entr_s": "Aval",
+"ind_entr_1": "Amont",
+"ind_ponc_m": "",
+"num_refrn_": "0653-0",
+"val_larg_1": "900",
+"des_cour_2": "Gouvernement du Québec",
+"cod_sous_t": "02",
+"des_long_s": "Circulaire / Béton (TBA)",
+"cod_type_d": "01",
+"des_long_t": "Ponceau transversal",
+"dat_debut_": "20040825000000",
+"dat_fin_ap": "",
+"val_mesr": 28.0,
+"val_anne_1": "",
+"cod_niv_1": "64",
+"cod_niv_2": "07",
+"num_rts_de": "0016501191000C",
+"val_chang_": 5544,
+"num_rts_fi": "0016501191000C",
+"val_chan_1": "5543",
+"des_cour_6": "Nationale",
+"ind_ef": "N",
+"ind_tranv": "O",
+"cod_strct_": "Rigide",
+"des_precs": "Moins de 1 mètre",
+"dah_modfc": 20221207,
+"objectid": 1
+},
+"geometry": {
+"type": "LineString",
+"coordinates": [
+[
+-72.055495,
+46.21915
+],
+[
+-72.055457,
+46.218898
+]
+]
+}
+},
+{
+"type": "Feature",
+"id": 38,
+"properties": {
+"ide_drang_": 626,
+"ind_entr_s": "Aval",
+"ind_entr_1": "Amont",
+"ind_ponc_m": "",
+"num_refrn_": "0001-1",
+"val_larg_1": "1200",
+"val_hautr": 1220,
+"des_cour_2": "Gouvernement du Québec",
+"cod_sous_t": "40",
+"des_long_s": "Rectangulaire / Béton coulé en place avec goussets",
+"cod_type_d": "15",
+"des_long_t": "Tuyau de raccordement au fossé",
+"dat_debut_": "20040825000000",
+"dat_fin_ap": "",
+"val_mesr": 40.0,
+"val_anne_1": "",
+"cod_niv_1": "64",
+"cod_niv_2": "08",
+"num_rts_de": "00020042613BD0",
+"val_chang_": 228,
+"num_rts_fi": "0002005011000G",
+"val_chan_1": "219",
+"des_cour_6": "Autoroute",
+"ind_ef": "N",
+"ind_tranv": "O",
+"cod_strct_": "Rigide",
+"des_precs": "Moins de 1 mètre",
+"dah_modfc": 20221207,
+"objectid": 38
+},
+"geometry": {
+"type": "LineString",
+"coordinates": [
+[
+-72.326702,
+46.045409
+],
+[
+-72.326302,
+46.045185
+]
+]
+}
+},
+{
+"type": "Feature",
+"id": 44,
+"properties": {
+"ide_drang_": 632,
+"ind_entr_s": "Aval",
+"ind_entr_1": "Amont",
+"ind_ponc_m": "",
+"num_refrn_": "0063-1",
+"val_larg_1": "1200",
+"val_hautr": 900,
+"des_cour_2": "Gouvernement du Québec",
+"cod_sous_t": "40",
+"des_long_s": "Rectangulaire / Béton coulé en place avec goussets",
+"cod_type_d": "15",
+"des_long_t": "Tuyau de raccordement au fossé",
+"dat_debut_": "20040825000000",
+"dat_fin_ap": "",
+"val_mesr": 35.0,
+"val_anne_1": "",
+"cod_niv_1": "64",
+"cod_niv_2": "07",
+"num_rts_de": "0002005050000G",
+"val_chang_": 988,
+"num_rts_fi": "0002005050000G",
+"val_chan_1": "989",
+"des_cour_6": "Autoroute",
+"ind_ef": "N",
+"ind_tranv": "O",
+"cod_strct_": "Rigide",
+"des_precs": "Moins de 1 mètre",
+"dah_modfc": 20221207,
+"objectid": 44
+},
+"geometry": {
+"type": "LineString",
+"coordinates": [
+[
+-72.155052,
+46.157438
+],
+[
+-72.15475,
+46.157204
+],
+[
+-72.154748,
+46.157203
+]
+]
+}
+},
+{
+"type": "Feature",
+"id": 6,
+"properties": {
+"ide_drang_": 594,
+"ind_entr_s": "Amont",
+"ind_entr_1": "Aval",
+"ind_ponc_m": "",
+"num_refrn_": "0648-0",
+"val_larg_1": "900",
+"val_hautr": 1000,
+"des_cour_2": "Gouvernement du Québec",
+"cod_sous_t": "40",
+"des_long_s": "Rectangulaire / Béton coulé en place avec goussets",
+"cod_type_d": "01",
+"des_long_t": "Ponceau transversal",
+"dat_debut_": "20040825000000",
+"dat_fin_ap": "",
+"val_mesr": 20.0,
+"val_anne_1": "",
+"cod_niv_1": "64",
+"cod_niv_2": "07",
+"num_rts_de": "0016501191000C",
+"val_chang_": 3105,
+"num_rts_fi": "0016501191000C",
+"val_chan_1": "3103",
+"des_cour_6": "Nationale",
+"ind_ef": "N",
+"ind_tranv": "O",
+"cod_strct_": "Rigide",
+"des_precs": "Moins de 1 mètre",
+"dah_modfc": 20221207,
+"objectid": 6
+},
+"geometry": {
+"type": "LineString",
+"coordinates": [
+[
+-72.024872,
+46.224556
+],
+[
+-72.024802,
+46.224383
+]
+]
+}
+},
+{
+"type": "Feature",
+"id": 95,
+"properties": {
+"ide_drang_": 699,
+"ind_entr_s": "Aval",
+"ind_entr_1": "Amont",
+"ind_ponc_m": "",
+"num_refrn_": "0119-0",
+"val_larg_1": "300",
+"des_cour_2": "Gouvernement du Québec",
+"cod_sous_t": "07",
+"des_long_s": "Circulaire / Polyéthylène haute densité (PEHD)",
+"cod_type_d": "01",
+"des_long_t": "Ponceau transversal",
+"dat_debut_": "20040825000000",
+"dat_fin_ap": "",
+"val_mesr": 35.0,
+"val_anne_1": "1993",
+"cod_niv_1": "64",
+"cod_niv_2": "07",
+"num_rts_de": "00020050803AB0",
+"val_chang_": 707,
+"num_rts_fi": "0002005080000D",
+"val_chan_1": "28",
+"des_cour_6": "Autoroute",
+"ind_ef": "N",
+"ind_tranv": "O",
+"cod_strct_": "Flexible",
+"des_precs": "Moins de 1 mètre",
+"dah_modfc": 20261014,
+"objectid": 95
+},
+"geometry": {
+"type": "LineString",
+"coordinates": [
+[
+-72.022968,
+46.264959
+],
+[
+-72.022663,
+46.264729
+]
+]
+}
+},
+{
+"type": "Feature",
+"id": 27,
+"properties": {
+"ide_drang_": 615,
+"ind_entr_s": "Amont",
+"ind_entr_1": "Aval",
+"ind_ponc_m": "",
+"num_refrn_": "0558-0",
+"val_larg_1": "1400",
+"des_cour_2": "Gouvernement du Québec",
+"cod_sous_t": "01",
+"des_long_s": "Circ / Tôle ondulée en acier à joints agrafés (TTO)",
+"cod_type_d": "01",
+"des_long_t": "Ponceau transversal",
+"dat_debut_": "20040825000000",
+"dat_fin_ap": "",
+"val_annee_": 2000,
+"val_mesr": 30.0,
+"val_anne_1": "",
+"cod_niv_1": "64",
+"cod_niv_2": "07",
+"num_rts_de": "0016201041000C",
+"val_chang_": 713,
+"num_rts_fi": "0016201041000C",
+"val_chan_1": "717",
+"des_cour_6": "Nationale",
+"ind_ef": "N",
+"ind_tranv": "O",
+"cod_strct_": "Flexible",
+"des_precs": "Moins de 1 mètre",
+"dah_modfc": 20221207,
+"objectid": 27
+},
+"geometry": {
+"type": "LineString",
+"coordinates": [
+[
+-71.985575,
+46.223751
+],
+[
+-71.98596,
+46.223792
+]
+]
+}
+},
+{
+"type": "Feature",
+"id": 34647,
+"properties": {
+"ide_drang_": 48441,
+"ind_entr_s": "Aval",
+"ind_entr_1": "Amont",
+"ind_ponc_m": "N",
+"num_refrn_": "0165-0",
+"val_larg_1": "1200",
+"val_hautr": 1650,
+"des_cour_2": "Gouvernement du Québec",
+"cod_sous_t": "45",
+"des_long_s": "Ellip / Tôle ondulée en acier à joints boulonnés ou rive",
+"cod_type_d": "01",
+"des_long_t": "Ponceau transversal",
+"dat_debut_": "20060331000000",
+"dat_fin_ap": "",
+"val_annee_": 1990,
+"val_mesr": 22.0,
+"val_anne_1": "",
+"cod_niv_1": "90",
+"cod_niv_2": "06",
+"num_rts_de": "0016101090000C",
+"val_chang_": 3391,
+"num_rts_fi": "0016101090000C",
+"val_chan_1": "3391",
+"des_cour_6": "Nationale",
+"ind_ef": "N",
+"ind_tranv": "O",
+"cod_strct_": "Flexible",
+"des_precs": "Moins de 1 mètre",
+"dah_modfc": 20240606,
+"objectid": 34647
+},
+"geometry": {
+"type": "LineString",
+"coordinates": [
+[
+-71.125905,
+45.686784
+],
+[
+-71.126086,
+45.686637
+]
+]
+}
+}
+]
+}

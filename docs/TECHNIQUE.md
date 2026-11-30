@@ -25,7 +25,8 @@ python -m pytest -q tests
 2 semaines, le même jour de la semaine que le jour de l'installation (première fois le 2026-11-03), à 12 h 15 (rattrapée au
 rallumage si le PC était éteint), et la lance une première fois tout de suite. La tâche exécute `outils\extraction.ps1` :
 `git pull` (branche `main`, sans modification locale) → `python -m etl update` → `python -m pytest` → commit des seuls
-fichiers `data/` → `git push` (Pages à jour ~1 min plus tard). Tests en échec : rien n'est publié. Journal :
+fichiers `data/` et `etl/donnees/` (v0.7.9 : grilles versionnées que l'ETL redate ; laissées non validées, elles bloquaient
+l'extraction suivante, comme le 2026-11-30) → `git push` (Pages à jour ~1 min plus tard). Tests en échec : rien n'est publié. Journal :
 `data\raw\extraction-AAAA-MM-JJ.log`. Changer l'heure : relancer le script avec `-Heure 18:30` ; arrêter :
 `Unregister-ScheduledTask "QuickerAtlas - extraction"`.
 
@@ -68,6 +69,7 @@ n'est nécessaire.
 | Sondages géotechniques (+ BDG) | `etl/geotech.py` | `data/couche-geotech.js` (~1,1 Mo) | `ms:site_inv_geotech_p`, `ms:site_inv_geotech_bdg_p` |
 | Débits de circulation sur / sous chaque structure, 2016–2025 | `etl/debits.py` | `data/debits.js` (~1,5 Mo) | `ms:circulation_routier` |
 | Débits de circulation sur tout le réseau (v0.6.8, désactivée par défaut) : les ≈ 7 900 sections de trafic, colorées selon le DJMA le plus récent avec les classes de la carte des débits du MTMD (légende du WMS `circulation_routier` : 1–4 999, 5 000–9 999, 10 000–24 999, 25 000–49 999, 50 000–99 999, 100 000 et +), teintes du MTMD à clarté ajustée (ΔE ≥ 15 en deutéranopie et protanopie, contre 9 pour la palette du MTMD), épaisseur croissante, liseré foncé ; DJMA écrit sur la plus longue partie de chaque section dès le zoom 11 (étiquettes qui se chevauchent omises, gros débits d'abord) ; v0.6.9 : même trait quelle que soit l'année du DJMA (avant : tirets pour une année antérieure ; l'année reste dans l'infobulle) ; gris pointillé = non disponible (≈ 3 300 sections, surtout des bretelles) ; infobulle compacte (v0.6.9, ≈ 236 px) : DJMA et année, DJME · DJMH · % camions, début → fin (coupé par « … ») | `etl/trafic.py` (lit le GeoJSON de `etl/debits.py`, sans la base) | `data/couche-trafic.js` (~1,6 Mo) | `ms:circulation_routier` |
+| Ponceaux et drainage (v0.7.9, désactivée par défaut) : ≈ 63 400 ponceaux transversaux et tuyaux de raccordement au fossé de 30 cm à 3 m (les « petits ponceaux » de la carte IGO « Transports Québec », hors inventaire des structures) ; rien sous le zoom 9, losanges violets jusqu'au zoom 15, puis la conduite tracée (trait plein = transversal, tireté = raccordement ; épaisseur selon le diamètre) ; index en grille de 0,05° ; bulle : type, forme et matériau, diamètre ou largeur × hauteur, longueur, années, RTSS et chaînage, classe de route | `etl/ponceaux.py` | `data/couche-ponceaux.js` (~4 Mo) | `ms:iit_v_drang_condu_permn_ligne` (jeu « Élément de drainage ») |
 | Repères kilométriques sur la carte (v0.6.8, désactivée par défaut) : ≈ 13 600 panneaux routiers ; carré vert, puis panneau vert avec la valeur du km dès le zoom 12 (panneaux qui se chevauchent : carré seul), sous les débits ; infobulle : km, route, sens | `etl/reperes.py` | `data/couche-reperes.js` (~0,5 Mo) | `ms:repere_km` |
 | Repère kilométrique de chaque structure (v0.6.8, pas une couche de la carte : ligne « Repère km » de la fiche) : repère le plus proche (< 2,5 km) sur la même route — voie portée par n° (« Autoroute 20 Est » : sens Est d'abord) ou par nom (routes locales), sinon route franchie — ou les deux repères qui l'encadrent, avec le km estimé par interpolation ; bretelles exclues ; ≈ 3 460 structures sur 11 700 (les repères couvrent surtout les autoroutes) | `etl/reperes.py` | `data/reperes.js` (~130 Ko) | `ms:repere_km` (jeu « Repère kilométrique ») |
 | Structures routières de la Ville de Montréal (édition 2021, avec ICG de la Ville) | `etl/villes.py` | `data/couche-mtl.js` (~0,3 Mo) + table `ouvrage_ville` | Données ouvertes de la Ville de Montréal, « Inventaire des actifs de voirie – Structures routières » (CC-BY 4.0) |
@@ -131,6 +133,26 @@ sismique »), `js/environnement.js` (v0.6.7, fenêtre « Environnement »), `js/
 officiel en v0.7.1) et, depuis la v0.6.0, `js/lidar.js` (« Profil LiDAR »,
 contrat `window.QA_MOD.lidar.open(o)`) ne sont chargés qu'à la première ouverture. Contrat : `window.QA_MOD[clé].render(o, body, ctx)` ; la page leur
 prête `window.QA` (échappement, formats, `fetchT` borné dans le temps corps compris, `loadScript`, `distM`, `det`).
+
+**Point quelconque de la carte** (v0.7.9) : un clic sur un endroit vide pose une épingle et ouvre la bulle « Point
+choisi » (coordonnées à copier, ouvrage le plus proche, outils). Les modules reçoivent alors un point au lieu d'une
+structure : `{ pt: true, num: 'P<lat>,<lon>' (clé de cache unique), nom: 'Point <lat>, <lon>', lat, lon, ref: n° de
+l'ouvrage le plus proche, refD: sa distance en m }`. `js/sismique.js` (aléa précalculé par ouvrage) montre les valeurs
+de `ref` (proposé jusqu'à 25 km) sans classe de site estimée ; `js/bloc3d.js` centre le bloc sur le point, sans
+structure dans le paquet ni retrait de pont par défaut. Un clic qui touche un objet du canevas commun est marqué par
+un ajout à `L.Canvas.prototype._fireEvent` (`e._qaHit`) pour ne pas ouvrir la bulle en plus ; le clic qui ferme une
+bulle ou le menu, et le double-clic (zoom), n'ouvrent rien.
+
+**Clic droit et mesures** (v0.7.9) : menu à la manière de Google Maps (coordonnées copiées au clic, au format
+`45.649641, -72.943329` ; outils à ce point ; mesurer une distance ou une superficie ; Google Maps ; effacer les
+mesures). `js/mesure.js` (contrat `QA_MOD.mesure.start(map, 'distance' | 'surface', latlng)`, `finish`, `clearAll`,
+`count`, `busy`) est chargé à la première mesure ; ses calculs (ellipsoïde WGS 84 dans un plan local : rayons de
+courbure à la latitude moyenne) sont testés par `tests/js/mesure.mjs`. Pendant un tracé, tous les clics de la carte
+vont à la mesure (structures comprises).
+
+**Fiche** (v0.7.9) : RTSS et chaînage, centre de services, structure déficiente (état / fonction) viennent du WFS
+« Structure » (le même jeu que la couche des structures de la carte IGO), clé `wfs` de `data/details.js`
+(`{cols, cs, data: {n°: [rtss, chDebut, chFin, cs, defEtat, defFonct]}}`), pour toutes les structures du MTMD.
 
 **Export 3D vers BridgeSketch 3D** (v0.7.8 : bâtiments 3D d'OpenFreeMap joints au paquet ; v0.7.7 : visionneuse des images, `images[]` facultatif du paquet, image refaite sous l'ancien pont ; v0.7.2 ; onglet « Export 3D » en v0.7.4 ; depuis v0.7.5 : dernier choix du menu « Exporter », bloc droit ou incliné (`C.blockFromCentre`, repère tourné `F.rot`), image en dalles jusqu'à 4 096 px, plus aucune route détectée (le masque CanVec n'oriente que l'axe du pont), envoi vers une fenêtre BridgeSketch 3D déjà ouverte par `BroadcastChannel('bs3d-terrain-link')` ou vers une nouvelle) : v0.7.6 : image du site au choix parmi les orthophotos ouvertes du Québec (WMS Imagerie du MERN, capacités lues à l'ouverture ; GéoMont 2023), les 3 plus récentes qui couvrent vraiment le bloc (sonde de 320 px, 97 % de pixels opaques), à la finesse native (plafond 8 192 px, dalles de 2 000 px), PNG sans perte jusqu'à 25 Mo sinon JPEG 0,98 ; Esri reste le repli et l'image de détection des zones (`C.orthoCandidates`, `C.rankOrtho`, `C.orthoPlan`, `findOrtho`, `loadOrtho`).
 `js/bloc3d.js` (interface : sa propre carte satellite Leaflet dans `#view-export3d`, volet à droite, barre d'outils sur la

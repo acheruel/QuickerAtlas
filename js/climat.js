@@ -311,7 +311,7 @@
     }
     var root = document.createElement('div'); root.className = 'cl-root';
     root.innerHTML =
-      '<p class="cl-top">Cellule d’environ 6 × 10 km centrée à ' + esc(coordTxt(cell.lat, cell.lon)) + ' (' + esc(fmt(dist, 1)) + ' km de l’ouvrage). ' +
+      '<p class="cl-top">Cellule d’environ 6 × 10 km centrée à ' + esc(coordTxt(cell.lat, cell.lon)) + ' (' + esc(fmt(dist, 1)) + ' km ' + (o.pt ? 'du point' : 'de l’ouvrage') + '). ' +   // v0.7.9 : point quelconque
       'Valeurs de modèles régionalisés (médiane de 26 modèles), pas une mesure au pont ; information brute, sans note de risque.</p>' +
       '<div class="cl-ctl">' +
       seg('Référence', 'data-ref', REFS.map(function(k){ return { k: k, l: k.replace('-', '–') }; })) +

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>QuickerAtlas v0.7.8 · Atlas d’ouvrages d’art au Québec</title>
+<title>QuickerAtlas v0.7.9 · Atlas d’ouvrages d’art au Québec</title>
 <!-- v0.6.7 : titre et description repris dans l'aperçu des liens partagés (Teams, courriel, réseaux : balises Open Graph) -->
 <meta name="description" content="Visualisation moderne de l’inventaire des structures du MTMD au Québec, avec ma touche personnelle : profil LiDAR, données des cours d’eau, sismiques, etc. ! À partir de données publiques.">
 <meta property="og:type" content="website">
@@ -582,6 +582,24 @@ abbr[title]{text-decoration:underline dotted #8aa1ae;text-underline-offset:2px;c
 .mtip-l{padding:5px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mtip-l small{color:var(--muted)}
 .line-tip{font-size:.75rem;padding:2px 7px}
+/* v0.7.9 : bulle « Point choisi » (clic n'importe où), menu du clic droit, message de copie, ponceaux */
+.pt-pin{background:none;border:0}
+.pt-pop .leaflet-popup-content{margin:10px 12px;font-size:.8rem;line-height:1.4}
+.pt-pop .pt-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 22px 6px 0}
+.pt-pop .pt-copy{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;font-size:.75rem;font-weight:600;font-variant-numeric:tabular-nums;color:var(--teal)}
+.pt-pop .pt-near{margin:0 0 8px;color:var(--muted)}
+.pt-pop .pt-link{border:0;background:none;padding:0;font-size:inherit;font-weight:600;color:var(--teal);text-decoration:underline;text-underline-offset:2px}
+.pt-pop .pt-tools{gap:4px}
+.pt-pop .pt-tools button:disabled{opacity:.7;cursor:default}
+.qa-ctx{position:absolute;z-index:1001;min-width:220px;background:#fff;border:1px solid #c5d3dc;border-radius:8px;box-shadow:0 4px 16px #0003;padding:5px 0;display:flex;flex-direction:column}
+.qa-ctx[hidden]{display:none}
+.qa-ctx button,.qa-ctx a{display:block;width:100%;text-align:left;border:0;border-radius:0;background:none;padding:6px 14px;font-size:.84rem;font-weight:400;color:var(--ink);text-decoration:none;line-height:1.35}
+.qa-ctx button:hover,.qa-ctx a:hover,.qa-ctx button:focus-visible,.qa-ctx a:focus-visible{background:#eef5f7;outline:none}
+.qa-ctx .cx-coord{font-weight:600;font-variant-numeric:tabular-nums}
+.qa-ctx hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.qa-toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,12px);z-index:3000;background:var(--navy);color:#fff;border-radius:8px;padding:8px 14px;font-size:.84rem;box-shadow:0 4px 14px #0004;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;max-width:calc(100vw - 32px)}
+.qa-toast.on{opacity:1;transform:translate(-50%,0)}
+.pc-pop .leaflet-popup-content{margin:8px 10px}.pc-pop .line-tip{padding:0;font-size:.78rem;line-height:1.45}.pc-pop small{color:var(--muted)}
 /* v0.6.9 : bulle compacte des débits (3 lignes courtes, tronçon coupé par « … ») */
 .traf-tip{max-width:220px;line-height:1.3}
 .traf-tip small{display:block;font-size:.6875rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1128,7 +1146,7 @@ table.list tbody tr:hover{background:#eef5f7}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="data/structures.js"></script>
 <script src="data/details.js"></script>
-<script>window.PQ_META={"version": "0.7.8", "date": "2026-11-18", "author": "Anthony Chéruel"};</script>
+<script>window.PQ_META={"version": "0.7.9", "date": "2026-11-30", "author": "Anthony Chéruel"};</script>
 <script>
 (function(){
   'use strict';
@@ -1193,6 +1211,17 @@ table.list tbody tr:hover{background:#eef5f7}
     var gridMoveEnd = L.GridLayer.prototype._onMoveEnd, canvasMouseMove = L.Canvas.prototype._onMouseMove;
     L.GridLayer.include({ _onMoveEnd: function(){ if (!(this._map && this._map._qaWheel)) gridMoveEnd.call(this); } });
     L.Canvas.include({ _onMouseMove: function(e){ if (!(this._map && this._map._qaWheel)) canvasMouseMove.call(this, e); } });
+    // v0.7.9 : un clic sur un objet du canevas (structure, ponceau…) est marqué, pour que le clic « n'importe où » de
+    // la carte (outils à ce point) ne parte pas en plus ; pendant une mesure, les clics vont tous à la mesure
+    var canvasFire = L.Canvas.prototype._fireEvent;
+    L.Canvas.include({ _fireEvent: function(layers, e, type){
+      var t = type || e.type;
+      if (layers && layers.length && (t === 'click' || t === 'dblclick' || t === 'contextmenu')) {
+        if (t !== 'contextmenu' && window.QA_MOD && window.QA_MOD.mesure && window.QA_MOD.mesure.busy()) layers = false;
+        else e._qaHit = true;
+      }
+      return canvasFire.call(this, layers, e, type);
+    } });
     // Points : position « monde » (Mercator au zoom 0) gardée en cache ; à chaque zoom, × 2^zoom au lieu d'une
     // reprojection complète (sinus, logarithme, objets intermédiaires) de chaque point
     var cmSetLatLng = L.CircleMarker.prototype.setLatLng;
@@ -2217,6 +2246,105 @@ table.list tbody tr:hover{background:#eef5f7}
     return g;
   }
 
+  // ---------- Ponceaux et drainage (v0.7.9) : data/couche-ponceaux.js (etl/ponceaux.py), ≈ 63 400 conduites ----------
+  // Petits ponceaux (30 cm à 3 m) et tuyaux de raccordement au fossé du MTMD, ceux de la carte IGO « Transports
+  // Québec ». Trop nombreux pour la province entière : rien sous le zoom PC_Z0, petits losanges jusqu'au zoom PC_Z,
+  // puis la conduite tracée. Trait plein = ponceau transversal, tireté = tuyau de raccordement (forme doublée de la
+  // couleur) ; épaisseur selon le diamètre. Index en grille de PC_CELL degrés : seules les cases visibles sont lues.
+  var PC_Z0 = 9, PC_Z = 15, PC_COL = '#6a3d9a', PC_CELL = 0.05;
+  function fmtRtss(s){ return s && s.length === 14 ? s.slice(0, 5) + '-' + s.slice(5, 7) + '-' + s.slice(7, 10) + '-' + s.slice(10) : (s || ''); }
+  function fmtCh(m){ return m == null ? '' : Math.floor(m / 1000) + '+' + ('00' + (m % 1000)).slice(-3); }   // chaînage du MTMD : km + m
+  var PonceauLayer = window.L ? L.Path.extend({
+    initialize: function(P){
+      var cells = {}, rac = P.types.indexOf('Tuyau de raccordement au fossé');
+      this._P = P; this._hit = null; this._vis = []; this._cells = cells;
+      this._it = P.items.map(function(r, i){
+        var a = worldXY(r[0] / 1e5, r[1] / 1e5), b = worldXY((r[0] + r[2]) / 1e5, (r[1] + r[3]) / 1e5);
+        var k = Math.floor(r[0] / 1e5 / PC_CELL) + ',' + Math.floor(r[1] / 1e5 / PC_CELL);
+        (cells[k] || (cells[k] = [])).push(i);
+        return { ax: a[0], ay: a[1], bx: b[0], by: b[1], r: r, rac: r[4] === rac };
+      });
+      L.setOptions(this, { renderer: canvas, interactive: true });
+    },
+    _project: function(){ var m = this._map; this._k = m.getZoomScale(m.getZoom(), 0); this._o = m.getPixelOrigin(); this._pxBounds = new L.Bounds([-1e9, -1e9], [1e9, 1e9]); },
+    _update: function(){},
+    _empty: function(){ return false; },
+    _visibles: function(){
+      var b = this._map.getBounds().pad(0.05), out = [], it = this._it;
+      var i0 = Math.floor(b.getSouth() / PC_CELL), i1 = Math.floor(b.getNorth() / PC_CELL), j0 = Math.floor(b.getWest() / PC_CELL), j1 = Math.floor(b.getEast() / PC_CELL);
+      for (var i = i0; i <= i1; i++) for (var j = j0; j <= j1; j++) {
+        var c = this._cells[i + ',' + j];
+        if (c) for (var n = 0; n < c.length; n++) out.push(it[c[n]]);
+      }
+      return out;
+    },
+    _updatePath: function(){
+      var r = this._renderer;
+      if (!r._drawing) return;
+      var z = this._map.getZoom();
+      this._vis = z >= PC_Z0 ? this._visibles() : [];
+      var ctx = r._ctx, k = this._k, ox = this._o.x, oy = this._o.y, v = this._vis, i, q;
+      ctx.globalAlpha = 1;
+      if (z < PC_Z) {                                   // losanges de 5 px (les structures sont rondes)
+        var s = z >= 12 ? 3.4 : 2.6;
+        for (i = 0; i < v.length; i++) {
+          q = v[i];
+          var x = (q.ax + q.bx) / 2 * k - ox, y = (q.ay + q.by) / 2 * k - oy;
+          ctx.beginPath(); ctx.moveTo(x, y - s - 1); ctx.lineTo(x + s + 1, y); ctx.lineTo(x, y + s + 1); ctx.lineTo(x - s - 1, y); ctx.closePath();
+          ctx.fillStyle = '#ffffff'; ctx.fill();
+          ctx.beginPath(); ctx.moveTo(x, y - s); ctx.lineTo(x + s, y); ctx.lineTo(x, y + s); ctx.lineTo(x - s, y); ctx.closePath();
+          ctx.fillStyle = PC_COL; ctx.fill();
+        }
+        return;
+      }
+      ctx.lineCap = 'round';
+      for (var pass = 0; pass < 2; pass++) {             // halo blanc, puis la conduite
+        for (i = 0; i < v.length; i++) {
+          q = v[i];
+          var w = q.r[6] >= 1500 ? 5 : q.r[6] >= 900 ? 4 : 3, x0 = q.ax * k - ox, y0 = q.ay * k - oy, x1 = q.bx * k - ox, y1 = q.by * k - oy;
+          if (Math.abs(x1 - x0) + Math.abs(y1 - y0) < 4) { var mx = (x0 + x1) / 2, my = (y0 + y1) / 2; x0 = mx - 2; x1 = mx + 2; y0 = y1 = my; }
+          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+          if (pass === 0) { ctx.setLineDash([]); ctx.lineWidth = w + 3; ctx.strokeStyle = '#ffffff'; }
+          else { ctx.setLineDash(q.rac ? [w * 1.2, w * 1.1] : []); ctx.lineWidth = w; ctx.strokeStyle = PC_COL; }
+          ctx.stroke();
+        }
+      }
+      ctx.setLineDash([]); ctx.lineCap = 'butt';
+    },
+    _containsPoint: function(pt){
+      var k = this._k, ox = this._o.x, oy = this._o.y, best = null, bd = 49, v = this._vis;   // 7 px
+      for (var i = 0; i < v.length; i++) {
+        var q = v[i], x0 = q.ax * k - ox, y0 = q.ay * k - oy, x1 = q.bx * k - ox, y1 = q.by * k - oy;
+        if (pt.x < Math.min(x0, x1) - 7 || pt.x > Math.max(x0, x1) + 7 || pt.y < Math.min(y0, y1) - 7 || pt.y > Math.max(y0, y1) + 7) continue;
+        var dx = x1 - x0, dy = y1 - y0, n2 = dx * dx + dy * dy, t = n2 ? Math.max(0, Math.min(1, ((pt.x - x0) * dx + (pt.y - y0) * dy) / n2)) : 0;
+        var ex = x0 + t * dx - pt.x, ey = y0 + t * dy - pt.y, d = ex * ex + ey * ey;
+        if (d < bd) { bd = d; best = q.r; }
+      }
+      this._hit = best;
+      return !!best;
+    }
+  }) : null;
+  function pcTip(P, r){
+    var circ = !r[7], dim = r[6] ? (circ ? 'Ø ' + nf.format(r[6]) + ' mm' : nf.format(r[6]) + ' × ' + nf.format(r[7]) + ' mm') : null;
+    var cl = r[12] != null ? P.classes[r[12]] : null, rt = r[10] != null ? P.rtss[r[10]] : null;
+    return '<b>' + esc(P.types[r[4]] || 'Conduite de drainage') + '</b>' + (r[13] ? ' · réf. ' + esc(r[13]) : '') +
+      (r[5] != null ? '<br>' + esc(P.formes[r[5]]) : '') +
+      '<br>' + esc([dim, r[8] ? 'longueur ' + nf1.format(r[8] / 10) + ' m' : null].filter(Boolean).join(' · ')) +
+      (r[9] || r[14] ? '<br>' + esc([r[9] ? 'construit en ' + r[9] : null, r[14] ? 'réhabilité en ' + r[14] : null].filter(Boolean).join(' · ')) : '') +
+      (rt ? '<br><small>RTSS ' + esc(fmtRtss(rt)) + (r[11] != null ? ', ch. ' + fmtCh(r[11]) : '') + (cl ? ' · ' + esc(cl) : '') + '</small>' : '');
+  }
+  function buildPonceaux(){
+    var P = couche('ponceaux'), g = L.layerGroup();
+    if (!P) return g;
+    var lyr = new PonceauLayer(P);
+    lyr.bindTooltip(function(){ return lyr._hit ? pcTip(P, lyr._hit) : ''; }, { sticky: true, className: 'line-tip', offset: [16, 0] });
+    lyr.on('mousemove', function(){ if (lyr._hit === lyr._tipFor) return; lyr._tipFor = lyr._hit; if (lyr.isTooltipOpen()) lyr.getTooltip().update(); });
+    // clic (ou toucher) : la même fiche dans une bulle qui reste ouverte (texte sélectionnable)
+    lyr.on('click', function(e){ if (lyr._hit) L.popup({ maxWidth: 300, className: 'pc-pop' }).setLatLng(e.latlng).setContent('<div class="line-tip">' + pcTip(P, lyr._hit) + '<br><small>' + esc(P.attribution) + '</small></div>').openOn(map); });
+    g.addLayer(lyr);
+    return g;
+  }
+
   // ---------- Autres ponts hors MTMD (v0.5.6 « ponts forestiers », renommés en v0.6.2) : AQréseau+ du MRNF ----------
   // Forme = source (triangle : Routard, chemins multiusages ; carré : Forêt ouverte ; cercle : autres sources),
   // remplissage = statut (plein : ouvert, creux : inconnu, plein foncé barré : fermé). Aucun type ni état : inconnus.
@@ -2829,6 +2957,15 @@ table.list tbody tr:hover{background:#eef5f7}
     el.remove();
   }
 
+  // v0.7.9 : DET.wfs = { cols, cs, data: { n° : [rtss, chDebut, chFin, cs, defEtat, defFonct] } } (etl/build.py)
+  function wfsInfo(num){
+    var Wd = DET && DET.wfs, v = Wd && Wd.data && Wd.data[num];
+    if (!v) return null;
+    var out = {};
+    Wd.cols.forEach(function(c, i){ out[c] = v[i] == null ? null : v[i]; });
+    out.cs = out.cs != null ? Wd.cs[out.cs] : null;
+    return out;
+  }
   function icgTxt(o){ var k = icgKey(o.icg); return o.icg == null ? null : k === 'SO' ? 'S. O.' : o.icg + ' — ' + ICG_LABEL[k]; }
   function iasTxt(o){ var k = iasKey(o.ias); return o.ias == null ? null : k === 'SO' ? 'S. O.' : IAS_LABEL[k]; }
   // v0.7.1 : sections de la fiche en données ({ name, rows: [{ l, t, h }] } ; h = rendu HTML particulier, rk = repère km),
@@ -2848,9 +2985,16 @@ table.list tbody tr:hover{background:#eef5f7}
     add('Identification', 'Réseau', o.reseau);
     add('Identification', 'Région', o.region);
     add('Identification', 'Municipalité', o.muncp);
+    // v0.7.9 : RTSS, chaînage, centre de services et indicateurs de déficience du WFS du MTMD (couche des structures
+    // de la carte IGO), pour toutes les structures du MTMD
+    var W = wfsInfo(o.num);
+    if (W) add('Identification', 'Centre de services', W.cs);
     add('Identification', 'Construction', o.annee);
     add('Localisation', 'Route', o.route);
     add('Localisation', 'Obstacle', o.obstacle);
+    if (W && W.rtss) add('Localisation', 'RTSS', fmtRtss(W.rtss) + (W.chDebut != null ? ', ch. ' + fmtCh(W.chDebut) + (W.chFin != null && W.chFin !== W.chDebut ? ' à ' + fmtCh(W.chFin) : '') : ''),
+      '<span title="Route-tronçon-section-sous-section et chaînage (km + m) de la structure dans le réseau du MTMD">' + esc(fmtRtss(W.rtss)) + '</span>' +
+      (W.chDebut != null ? ' <small class="muted">ch. ' + fmtCh(W.chDebut) + (W.chFin != null && W.chFin !== W.chDebut ? ' à ' + fmtCh(W.chFin) : '') + '</small>' : ''));
     if (o.lat != null && o.lon != null) add('Localisation', 'Coordonnées', nf5.format(o.lat) + ', ' + nf5.format(o.lon));
     // v0.6.8 : repère kilométrique le plus proche (fichier chargé après l'affichage : ligne remplie à son arrivée)
     if (o.lat != null && (!window.PQ_REPERES || rkHtml(o))) {
@@ -2867,6 +3011,8 @@ table.list tbody tr:hover{background:#eef5f7}
     add('État et interventions', 'ICG', icgTxt(o), badgeIcg(o));
     add('État et interventions', 'IAS', iasTxt(o), badgeIas(o));
     add('État et interventions', 'Travaux prévus', o.travaux);
+    if (W && W.defEtat != null) add('État et interventions', 'Déficiente (état)', W.defEtat ? 'Oui' : 'Non');
+    if (W && W.defFonct != null) add('État et interventions', 'Déficiente (fonction)', W.defFonct ? 'Oui' : 'Non');
     if (!(d && d.p)) add('Restrictions', 'Limite de charge', o.charge);   // sinon : panneau détaillé
     add('Restrictions', 'Hauteur libre min.', o.hmin != null ? nf2.format(o.hmin) + ' m' : null);
     if (o.limH === 1) add('Restrictions', 'Limitation de hauteur', 'Oui');
@@ -3256,7 +3402,7 @@ table.list tbody tr:hover{background:#eef5f7}
     axClose.splice(0).forEach(function(fn){ try { fn(); } catch (e) { /* module */ } });
     dlg.setAttribute('data-kind', kind);           // v0.7.1 : largeur propre à chaque fenêtre (climat : plus étroite)
     $('#ax-badge').textContent = A.badge;
-    $('#ax-title').textContent = A.title + ' · N° ' + o.num;
+    $('#ax-title').textContent = A.title + (o.pt ? ' · point choisi' : ' · N° ' + o.num);          // v0.7.9 : point quelconque de la carte
     $('#ax-sub').textContent = [o.route, o.obstacle].filter(Boolean).join(' → ') || (o.nom || '');
     body.innerHTML = '<div class="ld-wait"><span class="ld-spin"></span>' + esc(A.wait) + '</div>';
     dlg.style.transform = '';
@@ -3275,6 +3421,154 @@ table.list tbody tr:hover{background:#eef5f7}
   window.QA = { esc: esc, nf: nf, nf1: nf1, nf2: nf2, ESRI: ESRI, LD_WCS: LD_WCS, fetchT: fetchT, loadScript: loadScript, distM: distM, wireDialog: wireDialog,
     det: function(num){ return detData[num] || null; }, byNum: function(num){ return byNum[num] || null; } };
   window.QA.all = function(){ return data; };                 // v0.7.4 : l'onglet « Export 3D » montre les ouvrages proches sur sa carte
+
+  // ---------- Clic n'importe où sur la carte et menu du clic droit (v0.7.9) ----------
+  // Clic sur un endroit vide : épingle et bulle « Point choisi » (coordonnées à copier, ouvrage le plus proche, outils
+  // de l'atlas à cet endroit : Environnement, Aléa sismique, Climat futur, Cours d'eau, Export 3D, sondages, Google
+  // Maps). Le clic qui ferme une bulle ouverte ne fait que la fermer, et un double-clic (zoom) n'ouvre rien (comme
+  // Google Maps). Clic droit (appui long sur écran tactile) : menu des coordonnées (copiées au clic), outils à ce
+  // point, mesures de distance et de superficie (module js/mesure.js, chargé à la première mesure).
+  // Un point n'est pas une structure : objet { pt: true, num: 'P<lat>,<lon>' (clé unique pour les caches des
+  // modules), nom: 'Point <coordonnées>', lat, lon, ref: n° de l'ouvrage le plus proche, refD: distance en m }.
+  function fmtCoord(lat, lon){ return lat.toFixed(6) + ', ' + lon.toFixed(6); }     // format de Google Maps (point décimal)
+  function fmtDistM(d){ return d < 1000 ? nf.format(Math.round(d / 5) * 5) + ' m' : nf1.format(d / 1000) + ' km'; }
+  function nearestStructure(lat, lon){
+    var best = null, bd = Infinity;
+    data.forEach(function(o){
+      if (o.lat == null || o.src) return;
+      var d = distM(lat, lon, o.lat, o.lon);
+      if (d < bd) { bd = d; best = o; }
+    });
+    return best ? { o: best, d: bd } : null;
+  }
+  function pointObj(ll){
+    var lat = Math.round(ll.lat * 1e6) / 1e6, lon = Math.round(ll.lng * 1e6) / 1e6, n = nearestStructure(lat, lon);
+    return { pt: true, num: 'P' + fmtCoord(lat, lon).replace(' ', ''), nom: 'Point ' + fmtCoord(lat, lon), lat: lat, lon: lon, route: null, obstacle: null,
+      ref: n ? n.o.num : null, refD: n ? n.d : null };
+  }
+  var toastEl = null, toastT = null;
+  function toast(t){
+    if (!toastEl) { toastEl = document.createElement('div'); toastEl.className = 'qa-toast'; toastEl.setAttribute('role', 'status'); document.body.appendChild(toastEl); }
+    toastEl.textContent = t; toastEl.classList.add('on');
+    clearTimeout(toastT); toastT = setTimeout(function(){ toastEl.classList.remove('on'); }, 1800);
+  }
+  function copyText(t, ok){
+    function vieux(){                                    // file:// ou navigateur sans presse-papiers asynchrone
+      var ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select();
+      var r = false; try { r = document.execCommand('copy'); } catch (e) { /* refusé */ }
+      ta.remove(); toast(r ? ok : 'Copie impossible : ' + t);
+    }
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(function(){ toast(ok); }, vieux); else vieux();
+  }
+  function mesureBusy(){ return !!(window.QA_MOD && window.QA_MOD.mesure && window.QA_MOD.mesure.busy()); }
+  function startMesure(kind, ll){
+    loadScript('js/mesure.js').then(function(){ window.QA_MOD.mesure.start(map, kind, ll); }).catch(function(){ toast('Module de mesure indisponible (js/mesure.js)'); });
+  }
+  var ptPin = null, ptTimer = null, ptO = null, ptPopup = null, hadPopup = false, ctxEl = null;
+  var PT_ICON = window.L ? L.divIcon({ className: 'pt-pin', iconSize: [26, 34], iconAnchor: [13, 33],
+    html: '<svg width="26" height="34" viewBox="0 0 26 34" aria-hidden="true"><path d="M13 33S2 21.4 2 13a11 11 0 0 1 22 0c0 8.4-11 20-11 20z" fill="#c2410c" stroke="#fff" stroke-width="2"/><circle cx="13" cy="13" r="4.2" fill="#fff"/></svg>' }) : null;
+  function pointHtml(o){
+    var n = o.ref != null && byNum[o.ref], c = fmtCoord(o.lat, o.lon);
+    var b = function(act, t, title){ return '<button type="button" class="ld-btn" data-pt="' + act + '" title="' + esc(title) + '">' + t + '</button>'; };
+    return '<div class="pt-h"><b>Point choisi</b><button type="button" class="pt-copy" data-pt="copy" title="Copier les coordonnées (latitude, longitude ; format de Google Maps)">' + esc(c) +
+        '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 16V5a2 2 0 0 1 2-2h9" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></div>' +
+      (n ? '<p class="pt-near">Ouvrage le plus proche : <button type="button" class="pt-link" data-pt="near">N° ' + esc(n.num) + (n.nom ? ' · ' + esc(n.nom) : '') + '</button> à ' + fmtDistM(o.refD) + '</p>' : '') +
+      '<div class="dr-links pt-tools">' +
+      b('environnement', 'Environnement', 'Aires protégées, habitats, espèces, milieux humides, zones inondables et espèces envahissantes autour du point (1, 2 ou 5 km)') +
+      // l'aléa sismique est précalculé par ouvrage : valeurs de l'ouvrage le plus proche, s'il est à moins de 25 km
+      (n && o.refD <= 25000 ? b('sismique', 'Aléa sismique', 'Spectres d’aléa du CNBC de l’ouvrage le plus proche (N° ' + n.num + ', à ' + fmtDistM(o.refD) + ') : l’aléa varie peu à cette échelle') : '') +
+      b('climat', 'Climat futur', 'Températures et précipitations passées et futures au point (scénarios CMIP6 réduits d’ECCC, cellule d’environ 10 km)') +
+      b('hydro', 'Cours d’eau', 'Cours d’eau le plus proche, bassin versant, zone inondable, niveaux et débits à la station la plus proche') +
+      b('bloc3d', 'Export 3D', 'Ouvrir l’onglet « Export 3D » sur ce point : terrain LiDAR, image satellite et zones du site, à envoyer à BridgeSketch 3D') +
+      '<button type="button" data-pt="geo" title="Sondages géotechniques du MTMD à moins de 10 km, montrés sur la carte">Sondages (10 km)</button>' +
+      '<a href="' + esc(gmapsUrl(o)) + '" target="_blank" rel="noopener">Google Maps ↗</a></div>';
+  }
+  function openPoint(ll){
+    ptO = pointObj(ll);
+    if (!ptPin) ptPin = L.marker(ll, { icon: PT_ICON, interactive: false, keyboard: false, pane: 'markerPane' }).addTo(map); else ptPin.setLatLng(ll);
+    var el = document.createElement('div');
+    el.innerHTML = pointHtml(ptO);
+    el.addEventListener('click', onPointAct);
+    ptPopup.setLatLng(ll).setContent(el).openOn(map);
+  }
+  function onPointAct(e){
+    var b = e.target.closest('[data-pt]'), o = ptO;
+    if (!b || !o) return;
+    var a = b.getAttribute('data-pt');
+    if (a === 'copy') copyText(fmtCoord(o.lat, o.lon), 'Coordonnées copiées : ' + fmtCoord(o.lat, o.lon));
+    else if (a === 'near' && byNum[o.ref]) { map.closePopup(); select(byNum[o.ref], { pan: true }); }
+    else if (a === 'bloc3d') { map.closePopup(); openBloc3d(o); }
+    else if (a === 'geo') {
+      b.disabled = true; b.textContent = 'Chargement…';
+      loadScript('data/couche-geotech.js').then(function(){
+        clearGeo();
+        var near = geoNearby(o);
+        b.textContent = near && near.length ? nf.format(near.length) + ' sondage' + (near.length > 1 ? 's' : '') + ' à 10 km' : 'Aucun sondage à 10 km';
+        if (near && near.length) { map.closePopup(); showGeo(o); }
+      }, function(){ b.textContent = 'Couche indisponible'; });
+    }
+    else if (AUX[a]) openAux(a, o);
+  }
+  // le clic qui ferme le menu (hors du menu) ne pose pas d'épingle : fermeture notée, clic ignoré juste après
+  var ctxClosedAt = 0;
+  function closeCtx(){ if (ctxEl && !ctxEl.hidden) { ctxEl.hidden = true; ctxClosedAt = Date.now(); return true; } return false; }
+  function openCtx(e){
+    if (mesureBusy()) { window.QA_MOD.mesure.finish(); return; }         // clic droit pendant une mesure : la termine
+    var ll = e.latlng, c = fmtCoord(ll.lat, ll.lng), nm = window.QA_MOD && window.QA_MOD.mesure ? window.QA_MOD.mesure.count() : 0;
+    if (!ctxEl) {
+      ctxEl = L.DomUtil.create('div', 'qa-ctx', map.getContainer());
+      ctxEl.setAttribute('role', 'menu'); ctxEl.setAttribute('aria-label', 'Actions à cet endroit de la carte');
+      L.DomEvent.disableClickPropagation(ctxEl); L.DomEvent.disableScrollPropagation(ctxEl);
+      L.DomEvent.on(ctxEl, 'contextmenu', L.DomEvent.stop);
+      ctxEl.addEventListener('click', function(ev){
+        var it = ev.target.closest('[data-cx]'), p = ctxEl._ll;
+        if (!it) return;
+        var a = it.getAttribute('data-cx');
+        closeCtx();
+        if (a === 'copy') copyText(fmtCoord(p.lat, p.lng), 'Coordonnées copiées : ' + fmtCoord(p.lat, p.lng));
+        else if (a === 'point') openPoint(p);
+        else if (a === 'dist' || a === 'surf') startMesure(a === 'surf' ? 'surface' : 'distance', p);
+        else if (a === 'clear' && window.QA_MOD.mesure) window.QA_MOD.mesure.clearAll();
+      });
+      ctxEl.addEventListener('keydown', function(ev){
+        var its = Array.prototype.slice.call(ctxEl.querySelectorAll('[role=menuitem]')), i = its.indexOf(document.activeElement);
+        if (ev.key === 'Escape') { closeCtx(); map.getContainer().focus({ preventScroll: true }); }
+        else if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') its[(i + (ev.key === 'ArrowDown' ? 1 : its.length - 1)) % its.length].focus();
+        else return;
+        ev.preventDefault(); ev.stopPropagation();
+      });
+    }
+    ctxEl._ll = ll;
+    var it = function(act, t, extra){ return '<button type="button" role="menuitem" data-cx="' + act + '"' + (extra || '') + '>' + t + '</button>'; };
+    ctxEl.innerHTML = it('copy', esc(c), ' class="cx-coord" title="Copier les coordonnées"') +
+      it('point', 'Outils à ce point') + it('dist', 'Mesurer une distance') + it('surf', 'Mesurer une superficie') +
+      '<a role="menuitem" href="' + esc(gmapsUrl({ lat: ll.lat.toFixed(6), lon: ll.lng.toFixed(6) })) + '" target="_blank" rel="noopener">Ouvrir dans Google Maps ↗</a>' +
+      (nm ? '<hr>' + it('clear', 'Effacer les mesures (' + nm + ')') : '');
+    ctxEl.hidden = false;
+    var sz = map.getSize(), w = ctxEl.offsetWidth, h = ctxEl.offsetHeight, p = e.containerPoint;
+    ctxEl.style.left = Math.max(4, Math.min(p.x, sz.x - w - 4)) + 'px';
+    ctxEl.style.top = Math.max(4, p.y + h > sz.y - 4 ? p.y - h : p.y) + 'px';
+    ctxEl.querySelector('[role=menuitem]').focus({ preventScroll: true });
+  }
+  if (map) {
+    ptPopup = L.popup({ maxWidth: 310, minWidth: 230, className: 'pt-pop', offset: [0, -26], autoPanPaddingTopLeft: [10, 125] });   // sous les boutons Couches / Masquer / maison
+    map.on('popupclose', function(e){ if (e.popup === ptPopup && ptPin) { map.removeLayer(ptPin); ptPin = null; } });
+    // « preclick » arrive avant la fermeture des bulles par le clic : on note s'il y en avait une d'ouverte
+    map.on('preclick', function(){ hadPopup = !!(map._popup && map.hasLayer(map._popup)); });
+    map.on('click', function(e){
+      var oe = e.originalEvent || {}, t = oe.target, fermer = hadPopup;
+      hadPopup = false;
+      if (closeCtx() || Date.now() - ctxClosedAt < 600 || fermer || oe._qaHit || mesureBusy()) return;
+      if (t && t.closest && t.closest('.leaflet-marker-icon, .leaflet-popup, .leaflet-control, path.leaflet-interactive')) return;
+      clearTimeout(ptTimer);
+      var ll = e.latlng;
+      ptTimer = setTimeout(function(){ if (!mesureBusy()) openPoint(ll); }, 400);   // un double-clic (zoom, jusqu'à ≈ 500 ms) l'annule
+    });
+    map.on('dblclick', function(){ clearTimeout(ptTimer); });
+    map.on('contextmenu', openCtx);
+    map.on('movestart zoomstart', closeCtx);
+    document.addEventListener('pointerdown', function(e){ if (ctxEl && !ctxEl.hidden && !ctxEl.contains(e.target)) closeCtx(); }, true);
+  }
 
   // ---------- Journal des changements et « Quoi de neuf » (P5) ----------
   // data/journal.js : écarts détectés entre deux mises à jour (merge.journaliser). Les inspections générales
@@ -4514,6 +4808,13 @@ table.list tbody tr:hover{background:#eef5f7}
           nf.format(C.points.length) + ' panneaux, valeur affichée dès le zoom ' + RK_Z + '</span></div><div class="lg-src"><a href="' + esc(C.source) + '" target="_blank" rel="noopener">MTMD, Données Québec</a> (CC BY 4.0)</div>';
         return;
       }
+      if (ov.key === 'ponceaux') {          // v0.7.9
+        var pcSw = function(dash){ return '<svg class="sym ln" width="26" height="10" viewBox="0 0 26 10" aria-hidden="true"><line x1="3" y1="5" x2="23" y2="5" stroke="#fff" stroke-width="7" stroke-linecap="round"/><line x1="3" y1="5" x2="23" y2="5" stroke="' + PC_COL + '" stroke-width="4" stroke-linecap="round"' + (dash ? ' stroke-dasharray="5 4"' : '') + '/></svg>'; };
+        h += '<div class="lg-sub">Ponceaux et drainage</div><div class="lg-chips"><span>' + pcSw(false) + 'Ponceau transversal</span><span>' + pcSw(true) + 'Tuyau de raccordement au fossé</span></div>' +
+          '<div class="lg-src">' + nf.format(C.items.length) + ' conduites de 30 cm à 3 m (les plus grandes sont des structures) : losanges dès le zoom ' + PC_Z0 + ', tracés dès le zoom ' + PC_Z + '. ' +
+          '<a href="' + esc(C.source) + '" target="_blank" rel="noopener">MTMD, Données Québec</a> (CC BY 4.0)</div>';
+        return;
+      }
       if (ov.key === 'wikiponts') {
         h += '<div class="lg-sub">Ponts remarquables</div><div class="lg-chips"><span>' + starSvg(14) + nf.format(C.ponts.length) + ' ouvrages hors MTMD (Wikipédia) · <button type="button" class="lg-rq" data-rq>voir la liste</button></span></div>';
         return;
@@ -4552,6 +4853,8 @@ table.list tbody tr:hover{background:#eef5f7}
     // v0.6.8 : débits de circulation sur tout le réseau (comme la carte du MTMD) et repères kilométriques (désactivés par défaut)
     { key: 'trafic', name: 'Débits de circulation (DJMA)', sub: 'MTMD, tout le réseau ; valeurs dès le zoom 11', src: 'data/couche-trafic.js', z: 0.5, build: buildTrafic },
     { key: 'reperes', name: 'Repères kilométriques', sub: 'MTMD, ≈ 13 600 panneaux ; valeurs dès le zoom 12', src: 'data/couche-reperes.js', z: 0.3, build: buildReperes },
+    // v0.7.9 : petits ponceaux et tuyaux de raccordement (éléments de drainage de la carte IGO du MTMD)
+    { key: 'ponceaux', name: 'Ponceaux et drainage', sub: 'MTMD, ≈ 63 400 conduites de 30 cm à 3 m ; dès le zoom 9', src: 'data/couche-ponceaux.js', z: 0.6, build: buildPonceaux },
     { key: 'rail', name: 'Réseau ferroviaire et ses ponts', sub: 'MTMD ; ponts CN, CPKC et autres', src: 'data/couche-rail.js', z: 1, build: function(){ var g = buildLines('rail'); buildRailBridges(g); return g; } },
     // v0.6.3 : ponts remarquables du Canada (Wikipédia, Wikidata), étoiles hors filtres et statistiques
     { key: 'wikiponts', name: 'Ponts remarquables (Wikipédia)', sub: 'Canada, hors inventaire du MTMD', filtre: true, src: 'data/couche-wikiponts.js', z: 3, build: buildWiki },
@@ -4573,7 +4876,10 @@ table.list tbody tr:hover{background:#eef5f7}
   // v0.6.5 : PGA, classes de site et zones de dégel couvrent toute la province : une seule à la fois
   var EXCLUSIFS = ['pga', 'classes', 'degel'];
   // v0.6.0 : nouvelle clé (couches sismiques renommées, nouveau panneau)
-  var DEFAULT_OVERLAYS = 'eau,rtss,rail', OVERLAY_KEY   // v0.7.0 : sans les ponts remarquables (demande) = 'pq-couches-v060';
+  var DEFAULT_OVERLAYS = 'eau,rtss,rail', OVERLAY_KEY = 'pq-couches-v060';   // v0.7.0 : sans les ponts remarquables (demande)
+  // v0.7.9 : de la v0.7.0 à la v0.7.8, l'affectation de OVERLAY_KEY était tombée dans le commentaire ci-dessus : le
+  // choix des couches s'enregistrait sous la clé « undefined ». Repris une fois sous la bonne clé.
+  try { if (localStorage.getItem('undefined') != null) { localStorage.setItem(OVERLAY_KEY, localStorage.getItem('undefined')); localStorage.removeItem('undefined'); } } catch (e) { /* stockage indisponible */ }
   // Ordre de dessin du canevas commun (bas → haut) : routes, rail, sondages ; les structures (MTMD et villes)
   // restent au-dessus parce qu'apply() les ajoute en dernier.
   function restack(){

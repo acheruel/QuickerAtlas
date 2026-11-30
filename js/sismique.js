@@ -244,13 +244,13 @@
         var v = vec(S.row, ci, pi);
         MES.forEach(function(m, mi){
           var nom = mi === 0 ? 'PGA' : mi === 1 ? 'PGV' : 'Sa(' + PERIODS[mi - 2] + ')';
-          L.push([o.num, c, CLS_VS[c].replace(/ /g, ''), p, retour(p), nom, +v[mi].toPrecision(4), mi === 1 ? 'm/s' : 'g', SRC].join(';'));
+          L.push([o.pt ? o.nom : o.num, c, CLS_VS[c].replace(/ /g, ''), p, retour(p), nom, +v[mi].toPrecision(4), mi === 1 ? 'm/s' : 'g', SRC].join(';'));
         });
       });
     });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([String.fromCharCode(0xFEFF) + L.join('\n')], { type: 'text/csv;charset=utf-8' }));
-    a.download = 'alea_sismique_' + o.num + '.csv';
+    a.download = 'alea_sismique_' + (o.pt ? 'point_' + o.lat.toFixed(5) + '_' + o.lon.toFixed(5) : o.num) + '.csv';
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
   }
@@ -261,7 +261,9 @@
 
   function render(o, body, ctx){
     css();
-    var key = shardOf(o.num == null ? '' : o.num);
+    // v0.7.9 : point quelconque de la carte (o.pt) : valeurs précalculées de l'ouvrage le plus proche (o.ref, à o.refD m)
+    var num = o.pt ? o.ref : o.num;
+    var key = shardOf(num == null ? '' : num);
     var root = document.createElement('div'); root.className = 'sm-root';
     var gen = '';
     function msg(t){ body.innerHTML = '<div class="ld-wait">' + t + '</div>'; }
@@ -274,7 +276,7 @@
       window.QA.loadScript('data/classes-site.js').catch(function(){ return null; })
     ]).then(function(){
       if (!ctx.alive()) return;
-      var sh = (window.PQ_SISMIQUE || {})[key], row = sh && sh[o.num];
+      var sh = (window.PQ_SISMIQUE || {})[key], row = sh && sh[num];
       gen = (sh && sh._ && sh._.gen) || ((window.PQ_SISMIQUE_META || {}).generated) || '';
       if (sh && sh._ && sh._.fmt !== 1) { msg('Format de données sismiques inconnu (fmt ' + esc(sh._.fmt) + ') : régénérer avec <code>python -m etl.sismique</code>.'); return; }
       if (!valide(row)) { msg('Aucune valeur d’aléa pour cet ouvrage : il est hors de la zone couverte par la grille de RNCan (par exemple aux États-Unis ou en mer), ou sans coordonnées.'); return; }
@@ -286,7 +288,8 @@
     });
 
     function start(row){
-      var est = classeEstimee(o.num, row, window.PQ_CLASSE_SITE), mtl = est ? sourceMtl(o.num, window.PQ_CLASSE_SITE) : null;
+      // la classe de site estimée est celle de la cellule de l'ouvrage : pas reprise pour un point choisi
+      var est = o.pt ? null : classeEstimee(o.num, row, window.PQ_CLASSE_SITE), mtl = est ? sourceMtl(o.num, window.PQ_CLASSE_SITE) : null;
       var S = { o: o, row: row, pi: 0, est: est, show: { A: true, B: true, C: true, D: true, E: true }, ch: null, narrow: false, log: lireLog() };
       var base = [o.route, o.obstacle].filter(Boolean).join(' → ') || o.nom || '';
       if (ctx.setSub) ctx.setSub(base + (est ? ' · classe de site estimée ' + est : ''));
@@ -308,7 +311,8 @@
         var sum = '<table class="sm-sum"><tbody>' +
           '<tr><th scope="row">Classe de site estimée</th><td>' + (est
             ? '<b class="sm-est">' + est + ' ★</b> ' + CLS_NOM[est] + ' <span class="sm-mu">· Vs30 ' + CLS_VS[est] + ' m/s · ' + (mtl ? 'microzonage de Montréal (<a href="' + esc(mtl.url) + '" target="_blank" rel="noopener">' + esc(mtl.source) + '</a>)' : 'géologie de surface (<a href="' + URL_CLS + '" target="_blank" rel="noopener">Rosset et al. 2025</a>)') + '</span>'
-            : '<span class="sm-mu">inconnue à cet endroit (eau, dépôt non classé ou hors carte) : les cinq classes sont montrées</span>') + '</td></tr>' +
+            : '<span class="sm-mu">' + (o.pt ? 'non estimée pour un point choisi' : 'inconnue à cet endroit (eau, dépôt non classé ou hors carte)') + ' : les cinq classes sont montrées</span>') + '</td></tr>' +
+          (o.pt ? '<tr><th scope="row">Valeurs</th><td>celles de l’ouvrage le plus proche, <b>N° ' + esc(o.ref) + '</b>, à ' + fr(o.refD / 1000, 2) + ' km <span class="sm-mu">· l’aléa du CNBC varie peu à cette échelle (grille de plusieurs kilomètres)</span></td></tr>' : '') +
           '<tr><th scope="row">Probabilité de dépassement</th><td><b>' + p + ' % en 50 ans</b> <span class="sm-mu">· période de retour ≈ ' + retour(p).toLocaleString('fr-CA') + ' ans</span></td></tr>' +
           '<tr><th scope="row">Valeurs, classe ' + ref + (est ? '' : ' (référence)') + '</th><td class="sm-num">PGA <b>' + fr(vr[0], 3) + ' g</b> · Sa(0,2 s) <b>' + fr(vr[4], 3) + ' g</b> · Sa(1 s) <b>' + fr(vr[7], 3) + ' g</b> · PGV <b>' + fr(vr[1], 3) + ' m/s</b></td></tr>' +
           '</tbody></table>';

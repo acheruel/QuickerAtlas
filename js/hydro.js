@@ -415,7 +415,7 @@
     L.control.layers(null, { 'Cours d’eau (GRHQ, MRNF)': wms, 'Contour de zone inondable': gZi }, { collapsed: true }).addTo(map);
     map.setView([o.lat, o.lon], 15);
     L.marker([o.lat, o.lon], { icon: L.divIcon({ className: '', html: '<div class="hy-mk-b"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }), zIndexOffset: 1000, keyboard: false })
-      .bindTooltip('Ouvrage N° ' + esc(o.num) + (o.route ? ' · ' + esc(o.route) : '')).addTo(map);
+      .bindTooltip(o.pt ? 'Point choisi' : 'Ouvrage N° ' + esc(o.num) + (o.route ? ' · ' + esc(o.route) : '')).addTo(map);   // v0.7.9 : point quelconque
     ['mousedown', 'touchstart', 'wheel'].forEach(function(ev){ map.getContainer().addEventListener(ev, function(){ moved = true; }, { passive: true }); });
     setTimeout(function(){ if (ctx.alive() && cur.map === map) map.invalidateSize(); }, 80);
     ctx.onClose(function(){

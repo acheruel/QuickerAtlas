@@ -65,3 +65,22 @@ def test_export_details_sans_import_odata(tmp_path):
     info = build.export_details(_conn(), out)
     d = json.loads(out.read_text(encoding="utf-8")[len("window.STRUCTURE_DETAILS="):-2])
     assert info["rows"] == 0 and d["generated"] is None and d["data"] == {}
+
+
+def test_export_details_rtss_du_wfs(tmp_path):
+    """v0.7.9 : RTSS, chaînage, centre de services et déficiences du WFS, pour toutes les structures."""
+    from pathlib import Path
+    from etl import wfs
+    conn = _conn()
+    rows = wfs.parse((Path(__file__).parent / "fixtures" / "wfs_extrait.csv").read_bytes())
+    db.replace_table(conn, "wfs_structure", rows)
+    out = tmp_path / "details.js"
+    build.export_details(conn, out)
+    d = json.loads(out.read_text(encoding="utf-8")[len("window.STRUCTURE_DETAILS="):-2])["wfs"]
+    assert d["cols"] == ["rtss", "chDebut", "chFin", "cs", "defEtat", "defFonct"]
+    assert len(d["data"]) == len(rows)
+    r0 = rows[0]
+    v = d["data"][r0["num_dossr"]]
+    raw = json.loads(r0["raw_json"])
+    assert v[0] == r0["num_rts"] and v[1] == int(float(raw["val_chang_"])) and v[2] == int(float(raw["val_chan00"]))
+    assert d["cs"][v[3]] == r0["centre_services"] and v[4] == r0["deficient_etat"]
