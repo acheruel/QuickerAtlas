@@ -45,7 +45,7 @@ plus rapide à explorer.
   (sol et surface) et l’image satellite (jusqu’à 4 096 px), et repère peu de zones, mais justes : eau et forêt par le
   LiDAR (avec la cote de l’eau), herbe par l’image. Les routes ne sont plus détectées : on trace celles qui comptent.
   Les zones se corrigent sur la carte : clic ou Maj + clic, Maj + glisser pour en encadrer plusieurs, glisser pour
-  déplacer, Suppr, Ctrl + Z. À l’envoi, on choisit une fenêtre BridgeSketch 3D déjà ouverte ou une nouvelle.
+  déplacer, Suppr, Ctrl + Z. Depuis la v0.8.0, la fiche de l’ouvrage et son pont jumeau partent avec le bloc. À l’envoi, on choisit une fenêtre BridgeSketch 3D déjà ouverte ou une nouvelle.
 
 Chaque vue garde ses filtres dans l’adresse : copiez le lien pour partager exactement ce que vous voyez.
 

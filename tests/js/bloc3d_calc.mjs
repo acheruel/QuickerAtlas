@@ -199,6 +199,26 @@ ok('pont existant retiré du relief : sol interpolé sous le tablier, MNS ramen�
   var bare = new Float32Array(N); for (var i = 0; i < N; i++) bare[i] = Math.min(10, Math.abs(g.x0 + i % g.cols) * 0.5);
   assert.equal(B.removeBridge(g, bare, null, [[-20, 0], [20, 0]], 10).cells, 0);
 });
+ok('v0.8.0 : fiche jointe au paquet, sans les valeurs ND', function(){
+  var o = { num: '09619N', tc: '42', tl: 'Pont à poutres', annee: 1972, long: 63.99, larg: 13.98, voies: 3, hmin: 4.51, route: 'Autoroute 640 Ouest', obstacle: 'Chemin' };
+  var r = B.structureRecord(o, { ltb: 64, lht: 14, lcm: 12.7, nv: 3, bad: 16.39, d: 102000, pc: 8, cr: 'Autoroute' }, 'Structure 09619N');
+  assert.deepEqual([r.type, r.length, r.width, r.lanes, r.skew, r.djma, r.trucks, r.clearance], [42, 64, 14, 3, 16.39, 102000, 8, 4.51]);
+  var nd = B.structureRecord(o, { d: 1, pc: 8 }, 'x');
+  assert.ok(!('djma' in nd) && !('trucks' in nd) && !('skew' in nd)); assert.equal(nd.length, 63.99);
+});
+ok('v0.8.0 : pont jumeau (N/S, E/W, E/O) à moins de 90 m', function(){
+  var all = { '1N': { num: '1N', lat: 45.65143, lon: -73.80196 }, '1S': { num: '1S', lat: 45.65128, lon: -73.80168 }, '2E': { num: '2E', lat: 46, lon: -72 }, '2O': { num: '2O', lat: 46.0002, lon: -72 }, '3E': { num: '3E', lat: 46, lon: -72 }, '3W': { num: '3W', lat: 46.01, lon: -72 } };
+  var by = function(n){ return all[n] || null; }, id = function(n){ var t = B.twinOf(all[n], by); return t && t.num; };
+  assert.equal(id('1N'), '1S'); assert.equal(id('1S'), '1N'); assert.equal(id('2E'), '2O'); assert.equal(id('2O'), '2E'); assert.equal(id('3E'), null);
+  assert.equal(B.twinOf({ num: '4A', lat: 46, lon: -72 }, by), null);
+});
+ok('v0.8.0 : couloirs du jumeau, un seul si les tabliers sont voisins', function(){
+  var ax = [[0, 0], [40, 0]], k = B.corridors(ax, 10, { dx: 0, dy: 16, width: 12 });
+  assert.equal(k.length, 1); near(k[0].width, 27, 1e-9); near(k[0].axis[0][1], 8.5, 1e-9);
+  k = B.corridors(ax, 10, { dx: 3, dy: -40, width: 12 });
+  assert.equal(k.length, 2); near(k[1].axis[0][0], 3, 1e-9); near(k[1].axis[1][1], -40, 1e-9);
+  assert.equal(B.corridors(ax, 10, null).length, 1);
+});
 ok('tablier lu dans le MNS : les deux bouts de l\'axe', function(){
   var g = B.gridFor(100, 40), N = g.cols * g.rows, mnt = new Float32Array(N).fill(5), mns = new Float32Array(N).fill(5);
   for (var r = 0; r < g.rows; r++) for (var c = 0; c < g.cols; c++) { var x = g.x0 + c, y = g.y0 - r; if (x >= -18 && x <= 22 && Math.abs(y) <= 4) mns[r * g.cols + c] = 11; }

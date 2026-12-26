@@ -36,7 +36,7 @@ et y implante le pont. Ce document est la source de vérité des deux côtés (c
   ],
   bridge: {                                // axe du pont placé par l'utilisateur (2 clics) ou repris d'OSM / de la structure
     axis: [[x, y], [x, y]],                // culée ouest/début → culée est/fin, en m locaux
-    structure: { id: '12345', name: 'Pont …' } | null,
+    structure: { id: '12345', name: 'Pont …' } | null,   // v0.8.0 : fiche du MTMD, voir « Fiche de l'ouvrage »
   } | null,
   attribution: ['MNEHR 1 m © RNCan (OGL-Canada)', 'OpenStreetMap contributors (ODbL)', 'Esri World Imagery'],
 }
@@ -122,6 +122,22 @@ Ajouts compatibles de 2026-11-18 (QA v0.7.8, BS3D 0.8.1), toujours `version: 1` 
 2. **QA seul** : bouton « Envoyer vers BridgeSketch 3D » → `w = window.open(BS3D_URL + '#terrain-import')` ; BS3D, au
    chargement avec ce hash, envoie `{ type: 'bs3d-ready' }` à `window.opener` ; QA répond par le paquet.
 3. **Fichier** : QA « Télécharger .bs3dterrain » ; BS3D « Ouvrir un fichier… ».
+
+Ajouts compatibles de 2026-12-26 (QA v0.8.0, BS3D 0.10.0), toujours `version: 1` : **Fiche de l'ouvrage** dans
+`bridge.structure`. Tous les champs sont facultatifs ; une valeur inconnue ou « ND » est absente, jamais à zéro.
+
+| Champ | Contenu |
+|---|---|
+| `type`, `typeName` | code et libellé du type de structure du MTMD (ex. 42) |
+| `year` | année de construction |
+| `length`, `width`, `roadway` | longueur du tablier, largeur hors tout, largeur carrossable (m) |
+| `lanes`, `skew` | voies de circulation, angle de biais (°, sans le sens : le MTMD ne le donne pas) |
+| `fill`, `clearance` | épaisseur du remblai, plus petite hauteur libre mesurée (m) |
+| `djma`, `trucks` | débit journalier moyen annuel des deux sens (véh./j), proportion de camions (%) |
+| `roadClass`, `route`, `crosses` | classe de la route, route portée, obstacle franchi |
+| `twin` | pont jumeau : mêmes champs, plus `dx`, `dy` = sa position moins celle du premier, en m dans le repère du bloc |
+
+Le jumeau est la structure de même numéro et de lettre opposée (N/S, E/W ou E/O) à moins de 90 m. BS3D le propose comme pont B.
 
 **Accusé de réception (0.6.9)** : en `postMessage`, QA ajoute `transferId` (texte) au paquet. BS3D répond à la fenêtre
 émettrice, à son origine exacte : `{ type: 'bs3d-terrain-ack', id: transferId, state, … }` avec `state` =
