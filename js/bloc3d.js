@@ -29,7 +29,7 @@
   };
   var ORDER = ['river', 'water', 'forest', 'grass', 'road'];
   var S = { host: null, map: null, side: null, bar: null, o: null, bs3d: false, mode: 'select', rect: null, blk: null, grid: null, rectL: null, handles: [], drawing: false, run: 0,
-    data: null, zones: [], axis: null, axisSrc: null, sel: [], zl: {}, vh: [], tool: null, svg: null, nextId: 1, steps: [], status: null, sending: null, undo: [], box: false, dots: null, side0: 600, strip: true,
+    data: null, zones: [], axis: null, axisSrc: null, sel: [], zl: {}, vh: [], tool: null, svg: null, nextId: 1, steps: [], status: null, sending: null, undo: [], box: false, dots: null, side0: 600, strip: true, twin: true,
     rot0: 0, win: null, tabs: {}, bc: null, ortho: null, orthoCands: null, allImg: false, clean: null, cleaning: false, lb: null, me: 'qa-' + Math.random().toString(36).slice(2, 10), ackCore: null, bld: true, bldL: null, bldR: null };
   var $ = function(s){ return S.host.querySelector(s); };
 
@@ -227,6 +227,8 @@
     }).join('') + '</ul>' + selectionHtml() + '</div>' +
       '<div class="x3d-sec"><div class="x3d-h">Axe du pont</div><p class="x3d-ax" id="x3d-ax">' + esc(axisText()) + '</p>' +
       '<div class="x3d-row"><button type="button" data-act="axis">' + (S.axis ? 'Replacer (2 clics)' : 'Placer (2 clics)') + '</button>' + (S.axis ? '<button type="button" data-act="axisdel">Retirer</button>' : '') + '</div>' +
+      (S.axis && twinInfo() ? '<label class="x3d-chk"><input type="checkbox" data-act="twin"' + (S.twin ? ' checked' : '') + '><span>Joindre le pont jumeau ' + esc(twinInfo().o.num) + ' <small>(' + esc(twinInfo().o.route || 'l’autre chaussée') + ' ; BridgeSketch 3D le place comme pont B)</small></span></label>' : '') +
+      (S.axis && S.o && !S.o.pt ? '<small class="x3d-note">La fiche du MTMD part avec le bloc : type, dimensions, voies, biais, hauteur libre, débit et camions.</small>' : '') +
       (S.axis ? '<label class="x3d-chk"><input type="checkbox" data-act="strip"' + (S.strip ? ' checked' : '') + '><span>Retirer le pont existant du relief <small>(sol continu sous l’ouvrage, sur ' + QA.nf1.format(deckWidth() + 4) + ' m de large)</small></span></label>' +
         '<small class="x3d-note">Les bouts A et B se glissent sur la carte : placez-les sur les deux culées.</small>' : '') + '</div>';
     return h;
@@ -508,7 +510,7 @@
   }
   // ---------- v0.7.7 : image refaite sous l'ancien pont ----------
   // Même condition que le relief (axe placé + case cochée) ; le résultat est gardé tant que l'axe, la largeur et l'image ne changent pas.
-  function cleanKey(){ return S.axis && S.strip ? JSON.stringify([S.axis, deckWidth()]) : ''; }
+  function cleanKey(){ return S.axis && S.strip ? JSON.stringify(corridors()) : ''; }
   function cleanedUrl(o){
     var e = S.clean && S.clean.key === cleanKey() && S.clean.map[o.key];
     return e && e.src === o.dataUrl ? e.out : o.dataUrl;
@@ -518,7 +520,7 @@
       var cv = document.createElement('canvas'), g;
       cv.width = bm.width; cv.height = bm.height; g = cv.getContext('2d'); g.drawImage(bm, 0, 0); if (bm.close) bm.close();
       var id = g.getImageData(0, 0, cv.width, cv.height);
-      C.fillImageCorridor(id.data, cv.width, cv.height, S.blk.wM, S.blk.hM, S.axis, deckWidth());
+      corridors().forEach(function(k){ C.fillImageCorridor(id.data, cv.width, cv.height, S.blk.wM, S.blk.hM, k.axis, k.width); });
       g.putImageData(id, 0, 0);
       return canvasBlob(cv, /^data:image\/png/.test(url) ? 'image/png' : 'image/jpeg', q).then(blobDataUrl).then(function(u){ cv.width = cv.height = 0; return u; });
     });
@@ -1088,14 +1090,28 @@
     var bld = S.bld && d.buildings.length ? d.buildings : null;
     if (bld) attr.push(C.OFM_ATTR);
     // v0.7.4 : le pont existant est retiré du relief envoyé (terrain continu sous l'ouvrage), sauf si la case est décochée
-    var g = S.axis && S.strip ? C.removeBridge(d.grid, d.mnt, d.mns, S.axis, deckWidth()) : { mnt: d.mnt, mns: d.mns };
+    var g = { mnt: d.mnt, mns: d.mns };
+    if (S.axis && S.strip) corridors().forEach(function(k){ g = C.removeBridge(d.grid, g.mnt, g.mns, k.axis, k.width); });
     return C.buildPacket({
       frame: { lat: d.F.lat, lon: d.F.lon }, rotation: d.F.rot || 0, grid: d.grid, mnt: g.mnt, mns: g.mns, image: set.image, images: set.images,
       zones: S.zones.map(function(z){ return { type: z.type, source: z.source, polygon: z.polygon, line: z.line, width: z.width, level: z.level }; }),
-      bridge: S.axis ? { axis: S.axis, structure: S.o && !S.o.pt ? { id: String(S.o.num), name: structName(S.o) } : null } : null,
+      bridge: S.axis ? { axis: S.axis, structure: S.o && !S.o.pt ? record() : null } : null,
       buildings: bld, attribution: attr
     });
   }
+  // v0.8.0 : fiche de l'ouvrage (B.structureRecord) et pont jumeau, avec sa position par rapport au premier dans le repère du bloc
+  function record(){
+    var r = C.structureRecord(S.o, QA.det(S.o.num), structName(S.o)), t = S.twin && twinInfo();
+    if (t) { r.twin = C.structureRecord(t.o, QA.det(t.o.num), structName(t.o)); r.twin.dx = t.dx; r.twin.dy = t.dy; }
+    return r;
+  }
+  function twinInfo(){
+    var o = S.o, t = o && !o.pt && S.data ? C.twinOf(o, QA.byNum) : null;
+    if (!t) return null;
+    var F = S.data.F, p = C.toLocal(F, o.lat, o.lon), q = C.toLocal(F, t.lat, t.lon), w = parseFloat(t.larg);
+    return { o: t, dx: Math.round((q[0] - p[0]) * 10) / 10, dy: Math.round((q[1] - p[1]) * 10) / 10, width: isFinite(w) && w >= 2 ? Math.min(60, w) : deckWidth() };
+  }
+  function corridors(){ return C.corridors(S.axis, deckWidth(), S.twin ? twinInfo() : null); }
   function deckWidth(){ var w = S.o && parseFloat(S.o.larg); return isFinite(w) && w >= 2 ? Math.min(60, w) : 12; }
   function fileName(){ return 'bloc-' + (S.o && !S.o.pt ? String(S.o.num).replace(/[^\w-]/g, '') : S.o ? 'point' : 'carte') + '-' + new Date().toISOString().slice(0, 10) + '.bs3dterrain'; }
   function download(){
@@ -1264,6 +1280,7 @@
   function onChange(e){
     var t = e.target, act = t.getAttribute && t.getAttribute('data-act'), zs = selZones();
     if (act === 'strip') { S.strip = t.checked; return; }
+    if (act === 'twin') { S.twin = t.checked; return; }
     if (act === 'bld') { S.bld = t.checked; drawBuildings(); return; }
     if (act === 'img') { chooseImage(t.value); return; }
     if (act === 'allimg') { setAllImg(t.checked); return; }

@@ -831,6 +831,48 @@
     }
     return out;
   };
+  // ---------- v0.8.0 : fiche de l'ouvrage et pont jumeau joints au paquet ----------
+  // Fiche envoyée à BridgeSketch 3D (0.10.0) : seulement ce que le MTMD publie, dans les unités du MTMD ; une valeur absente
+  // ou « ND » (DJMA de 1) n'est pas envoyée. o = structure de l'atlas, d = sa fiche détaillée (data/details.js) ou {}.
+  B.structureRecord = function(o, d, name){
+    d = d || {};
+    var r = { id: String(o.num), name: name || String(o.num) };
+    var num = function(k, v, lo){ v = typeof v === 'number' ? v : parseFloat(v); if (isFinite(v) && v >= (lo == null ? 0 : lo)) r[k] = v; };
+    var txt = function(k, v){ if (v) r[k] = String(v); };
+    num('type', o.tc, 1); txt('typeName', o.tl); num('year', o.annee, 1700);
+    num('length', d.ltb != null ? d.ltb : o.long, 1); num('width', d.lht != null ? d.lht : o.larg, 1); num('roadway', d.lcm, 1);
+    num('lanes', d.nv != null ? d.nv : o.voies, 1); num('skew', d.bad); num('fill', d.rem); num('clearance', o.hmin, 1);
+    num('djma', d.d, 2); if (r.djma) num('trucks', d.pc);
+    txt('roadClass', d.cr); txt('route', o.route); txt('crosses', o.obstacle);
+    return r;
+  };
+  // Pont jumeau : même numéro, l'autre lettre du couple N/S ou E/W (O), à moins de 90 m (9 couples sur 10 du réseau).
+  B.TWIN_MAX = 90;
+  B.twinOf = function(o, byNum){
+    var m = /^(\d+)([NSEWO])$/.exec(String(o && o.num)), F, best = null;
+    if (!m || o.lat == null) return null;
+    F = B.frame(o.lat, o.lon);
+    ({ N: 'S', S: 'N', E: 'WO', W: 'E', O: 'E' })[m[2]].split('').forEach(function(s){
+      var t = byNum(m[1] + s), p;
+      if (!t || t.lat == null) return;
+      p = B.toLocal(F, t.lat, t.lon);
+      if (!best && Math.hypot(p[0], p[1]) <= B.TWIN_MAX) best = t;
+    });
+    return best;
+  };
+  // Couloirs à dégager sous l'ancien pont (relief et image) : le tablier, et son jumeau décalé de (dx, dy). Deux tabliers voisins
+  // (moins de 14 m entre eux) forment un seul couloir : le sol est interpolé d'une rive à l'autre, jamais depuis le tablier voisin.
+  B.corridors = function(axis, width, twin){
+    var one = { axis: axis, width: width };
+    if (!twin) return [one];
+    var a = axis[0], b = axis[1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L;
+    var u = -twin.dx * uy + twin.dy * ux, t = twin.dx * ux + twin.dy * uy, w2 = twin.width || width;
+    u = (u < 0 ? -1 : 1) * Math.max(Math.abs(u), (width + w2) / 2);
+    var at = function(s, v){ return [a[0] + ux * s - uy * v, a[1] + uy * s + ux * v]; };
+    if (Math.abs(u) - (width + w2) / 2 >= 14) return [one, { axis: [at(t, u), at(L + t, u)], width: w2 }];
+    var lo = Math.min(-width / 2, u - w2 / 2), hi = Math.max(width / 2, u + w2 / 2), mid = (lo + hi) / 2;
+    return [{ axis: [at(Math.min(0, t), mid), at(L + Math.max(0, t), mid)], width: hi - lo }];
+  };
   // Axe de pont proposé autour d'un point local `p` (position de la structure) : la route la plus proche (à moins de `maxD` m)
   // donne la direction, sinon axe est-ouest de `len` m. Orienté de l'ouest vers l'est (ou du sud vers le nord si l'axe est
   // presque vertical). Renvoie { axis, from: 'route' | 'defaut', dir, at } ; `at` = point de la route le plus proche de p.
