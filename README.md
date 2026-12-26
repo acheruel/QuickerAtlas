@@ -39,7 +39,7 @@ bridges, culverts, retaining walls and tunnels. The interface is in French, like
   terrain (ground and surface) and the satellite image (up to 4,096 px), and detects a few reliable zones: water and
   forest from the LiDAR (with the measured water level), grass from the image. Roads are no longer detected: draw the
   ones that matter. Zones are corrected on the map: click or Shift + click, Shift + drag to frame several, drag to
-  move, Delete, Ctrl + Z. When sending, choose a BridgeSketch 3D window that is already open, or a new one.
+  move, Delete, Ctrl + Z. Since v0.8.0 the record of the structure and its twin bridge go with the block. When sending, choose a BridgeSketch 3D window that is already open, or a new one.
 
 Filters live in the URL, so copying the link shares exactly what you see.
 
